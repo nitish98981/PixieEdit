@@ -6,7 +6,9 @@
 
     <application
         android:allowBackup="true"
-        android:label="Picsart Clone"
+        android:label="PixieEdit"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:roundIcon="@drawable/ic_launcher_foreground"
         android:theme="@style/Theme.AppCompat.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
