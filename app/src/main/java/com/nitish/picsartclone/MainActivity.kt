@@ -10,9 +10,11 @@ import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
     private lateinit var imageView: ImageView
+    private var selectedUri: Uri? = null
 
     private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
+            selectedUri = it
             imageView.setImageURI(it)
         }
     }
@@ -25,6 +27,15 @@ class MainActivity : AppCompatActivity() {
         val btnPick = findViewById<Button>(R.id.btnPickImage)
         btnPick.setOnClickListener {
             pickImageLauncher.launch("image/*")
+        }
+
+        val btnCrop = findViewById<Button>(R.id.btnCrop)
+        btnCrop.setOnClickListener {
+            selectedUri?.let { uri ->
+                val intent = Intent(this, CropActivity::class.java)
+                intent.putExtra(CropActivity.EXTRA_IMAGE_URI, uri.toString())
+                startActivity(intent)
+            }
         }
     }
 }

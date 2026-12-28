@@ -11,6 +11,13 @@
         android:layout_height="wrap_content"
         android:text="Pick Photo from Gallery" />
 
+    <Button
+        android:id="@+id/btnCrop"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Crop &amp; Rotate" />
+
     <ImageView
         android:id="@+id/imageView"
         android:layout_width="match_parent"
