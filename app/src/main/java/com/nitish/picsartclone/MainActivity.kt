@@ -1,15 +1,30 @@
 package com.nitish.picsartclone
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.widget.Button
+import android.widget.ImageView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import android.widget.TextView
 
 class MainActivity : AppCompatActivity() {
+    private lateinit var imageView: ImageView
+
+    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        uri?.let {
+            imageView.setImageURI(it)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val textView = TextView(this)
-        textView.text = "Hello Picsart Clone! AI features coming soon..."
-        textView.textSize = 24f
-        setContentView(textView)
+        setContentView(R.layout.activity_main)
+
+        imageView = findViewById(R.id.imageView)
+        val btnPick = findViewById<Button>(R.id.btnPickImage)
+        btnPick.setOnClickListener {
+            pickImageLauncher.launch("image/*")
+        }
     }
 }
