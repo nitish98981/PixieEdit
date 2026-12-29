@@ -13,7 +13,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import java.io.InputStream
+import androidx.activity.result.contract.ActivityResultContracts
 
 class FilterActivity : AppCompatActivity() {
 
@@ -28,6 +28,12 @@ class FilterActivity : AppCompatActivity() {
 
     private var brightness = 0f   // -100..100 offset
     private var contrast = 1f     // 0.0..2.0 scale
+
+    private val saveImageLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("image/png")
+    ) { uri ->
+        if (uri != null) saveCurrentBitmap(uri)
+    }
 
     companion object {
         const val EXTRA_IMAGE_URI = "extra_image_uri"
@@ -96,22 +102,20 @@ class FilterActivity : AppCompatActivity() {
         }
 
         btnApply.setOnClickListener {
-            filteredBitmap?.let { bmp ->
-                currentBitmap = bmp
-                imageView.setImageBitmap(bmp)
-                Toast.makeText(this, "Filter applied", Toast.LENGTH_SHORT).show()
+            if (commitFilteredResult()) {
+                saveImageLauncher.launch("pixieedit-filtered.png")
             }
         }
     }
 
     private fun loadBitmap(uri: Uri) {
         try {
-            val input: InputStream? = contentResolver.openInputStream(uri)
-            val bmp = BitmapFactory.decodeStream(input)
-            input?.close()
+            val bmp = contentResolver.openInputStream(uri)?.use { input ->
+                BitmapFactory.decodeStream(input)
+            }
             if (bmp != null) {
                 currentBitmap = bmp
-                filteredBitmap = bmp.copy(bmp.config, true)
+                filteredBitmap = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: bmp
                 imageView.setImageBitmap(bmp)
             } else {
                 Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show()
@@ -128,10 +132,9 @@ class FilterActivity : AppCompatActivity() {
         val paint = Paint()
         paint.colorFilter = ColorMatrixColorFilter(matrix)
         val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
-        filteredBitmap = out
         val canvas = android.graphics.Canvas(out)
         canvas.drawBitmap(bmp, 0f, 0f, paint)
-        imageView.setImageBitmap(out)
+        showFilteredPreview(out)
     }
 
     private fun buildContrastBrightnessMatrix(contrast: Float, brightness: Float): ColorMatrix {
@@ -157,17 +160,16 @@ class FilterActivity : AppCompatActivity() {
         val paint = Paint()
         paint.colorFilter = ColorMatrixColorFilter(matrix)
         val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
-        filteredBitmap = out
         val canvas = android.graphics.Canvas(out)
         canvas.drawBitmap(bmp, 0f, 0f, paint)
-        imageView.setImageBitmap(out)
         // reset sliders
-        sbBrightness.progress = 100
-        sbContrast.progress = 100
         brightness = 0f
         contrast = 1f
+        sbBrightness.progress = 100
+        sbContrast.progress = 100
         tvBrightness.text = "Brightness: 0"
         tvContrast.text = "Contrast: 1.00"
+        showFilteredPreview(out)
     }
 
     private fun applySepia() {
@@ -182,15 +184,70 @@ class FilterActivity : AppCompatActivity() {
         val paint = Paint()
         paint.colorFilter = ColorMatrixColorFilter(matrix)
         val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
-        filteredBitmap = out
         val canvas = android.graphics.Canvas(out)
         canvas.drawBitmap(bmp, 0f, 0f, paint)
-        imageView.setImageBitmap(out)
-        sbBrightness.progress = 100
-        sbContrast.progress = 100
         brightness = 0f
         contrast = 1f
+        sbBrightness.progress = 100
+        sbContrast.progress = 100
         tvBrightness.text = "Brightness: 0"
         tvContrast.text = "Contrast: 1.00"
+        showFilteredPreview(out)
+    }
+
+    private fun showFilteredPreview(bitmap: Bitmap) {
+        val previous = filteredBitmap
+        filteredBitmap = bitmap
+        imageView.setImageBitmap(bitmap)
+        if (previous != null && previous !== currentBitmap && previous !== bitmap && !previous.isRecycled) {
+            previous.recycle()
+        }
+    }
+
+    private fun commitFilteredResult(): Boolean {
+        val result = filteredBitmap ?: currentBitmap
+        if (result == null) {
+            Toast.makeText(this, "No image is available to export", Toast.LENGTH_SHORT).show()
+            return false
+        }
+
+        val previous = currentBitmap
+        currentBitmap = result
+        filteredBitmap = result
+        imageView.setImageBitmap(result)
+        if (previous != null && previous !== result && !previous.isRecycled) previous.recycle()
+        Toast.makeText(this, "Filter applied", Toast.LENGTH_SHORT).show()
+        return true
+    }
+
+    private fun saveCurrentBitmap(uri: Uri) {
+        val bitmap = currentBitmap ?: run {
+            Toast.makeText(this, "No image is available to export", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        try {
+            val saved = contentResolver.openOutputStream(uri)?.use { output ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+            } ?: false
+            Toast.makeText(
+                this,
+                if (saved) "Filtered PNG saved" else "Could not save filtered PNG",
+                Toast.LENGTH_SHORT
+            ).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Could not save filtered PNG", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onDestroy() {
+        imageView.setImageDrawable(null)
+        val source = currentBitmap
+        val preview = filteredBitmap
+        currentBitmap = null
+        filteredBitmap = null
+        if (source != null && !source.isRecycled) source.recycle()
+        if (preview != null && preview !== source && !preview.isRecycled) preview.recycle()
+        super.onDestroy()
     }
 }
