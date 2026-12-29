@@ -44,6 +44,8 @@ enum class CaptionTextAlignment(val label: String, val paintAlign: Paint.Align) 
     RIGHT("Right", Paint.Align.RIGHT)
 }
 
+private data class CaptionColorOption(val label: String, val color: Int)
+
 data class CaptionLayer(
     var text: String,
     var color: Int = Color.WHITE,
@@ -62,6 +64,20 @@ class TextEditorActivity : AppCompatActivity() {
     private lateinit var fontStyleButton: Button
     private lateinit var outlineButton: Button
     private lateinit var textAlignmentButton: Button
+    private lateinit var textColorButton: Button
+
+    private val textColorOptions = listOf(
+        CaptionColorOption("White", Color.WHITE),
+        CaptionColorOption("Black", Color.BLACK),
+        CaptionColorOption("Red", Color.RED),
+        CaptionColorOption("Orange", Color.rgb(255, 152, 0)),
+        CaptionColorOption("Yellow", Color.YELLOW),
+        CaptionColorOption("Green", Color.GREEN),
+        CaptionColorOption("Cyan", Color.CYAN),
+        CaptionColorOption("Blue", Color.BLUE),
+        CaptionColorOption("Purple", Color.rgb(156, 39, 176)),
+        CaptionColorOption("Pink", Color.rgb(233, 30, 99))
+    )
 
     private val saveImageLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("image/png")
@@ -79,7 +95,8 @@ class TextEditorActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnAddText).setOnClickListener { showTextDialog(isNewLayer = true) }
         findViewById<Button>(R.id.btnEditText).setOnClickListener { editSelectedLayer() }
-        findViewById<Button>(R.id.btnTextColor).setOnClickListener { cycleSelectedColor() }
+        textColorButton = findViewById(R.id.btnTextColor)
+        textColorButton.setOnClickListener { showTextColorPalette() }
         findViewById<Button>(R.id.btnDeleteText).setOnClickListener { deleteSelectedLayer() }
         findViewById<Button>(R.id.btnSaveDesign).setOnClickListener {
             saveImageLauncher.launch("pixieedit-design.png")
@@ -114,11 +131,13 @@ class TextEditorActivity : AppCompatActivity() {
         fontStyleButton.isEnabled = layer != null
         outlineButton.isEnabled = layer != null
         textAlignmentButton.isEnabled = layer != null
+        textColorButton.isEnabled = layer != null
         if (layer == null) {
             sizeLabel.text = "Size: —"
             fontStyleButton.text = "Font: —"
             outlineButton.text = "Outline: —"
             textAlignmentButton.text = "Align: —"
+            textColorButton.text = "Color: —"
             return
         }
 
@@ -128,6 +147,7 @@ class TextEditorActivity : AppCompatActivity() {
         fontStyleButton.text = "Font: ${layer.fontStyle.label}"
         outlineButton.text = "Outline: ${layer.outlineStyle.label}"
         textAlignmentButton.text = "Align: ${layer.alignment.label}"
+        textColorButton.text = "Color: ${textColorLabel(layer.color)}"
     }
 
     private fun loadImage(uri: Uri?) {
@@ -205,18 +225,29 @@ class TextEditorActivity : AppCompatActivity() {
         showTextDialog(isNewLayer = false)
     }
 
-    private fun cycleSelectedColor() {
+    private fun showTextColorPalette() {
         val layer = editorCanvas.selectedLayer()
         if (layer == null) {
             Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
             return
         }
 
-        val colors = listOf(Color.WHITE, Color.YELLOW, Color.CYAN, Color.MAGENTA, Color.BLACK)
-        val currentIndex = colors.indexOf(layer.color)
-        layer.color = colors[(currentIndex + 1) % colors.size]
-        editorCanvas.invalidate()
+        val colorLabels = textColorOptions.map { it.label }.toTypedArray()
+        val checkedIndex = textColorOptions.indexOfFirst { it.color == layer.color }
+        AlertDialog.Builder(this)
+            .setTitle("Text color")
+            .setSingleChoiceItems(colorLabels, checkedIndex) { dialog, selectedIndex ->
+                layer.color = textColorOptions[selectedIndex].color
+                updateLayerControls(layer)
+                editorCanvas.invalidate()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
+
+    private fun textColorLabel(color: Int): String =
+        textColorOptions.firstOrNull { it.color == color }?.label ?: "Custom"
 
     private fun cycleSelectedFontStyle() {
         val layer = editorCanvas.selectedLayer()
