@@ -49,6 +49,15 @@
     </FrameLayout>
 
     <Button
+        android:id="@+id/btnReplaceBackground"
+        style="@style/PixieButtonSecondary"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="12dp"
+        android:contentDescription="Choose a replacement background for the cutout"
+        android:text="Replace background" />
+
+    <Button
         android:id="@+id/btnRetryRemoval"
         style="@style/PixieButtonSecondary"
         android:layout_width="match_parent"
