@@ -114,6 +114,15 @@
                 android:text="Delete" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/btnAddSticker"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="8dp"
+            android:contentDescription="Add a sticker to the canvas"
+            android:text="Add sticker" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
