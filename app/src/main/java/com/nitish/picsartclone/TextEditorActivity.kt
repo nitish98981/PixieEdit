@@ -84,7 +84,8 @@ data class CaptionLayer(
     var alignment: CaptionTextAlignment = CaptionTextAlignment.CENTER,
     var rotationDegrees: Float = 0f,
     var backgroundStyle: CaptionBackgroundStyle = CaptionBackgroundStyle.NONE,
-    var shadowStyle: CaptionShadowStyle = CaptionShadowStyle.SOFT
+    var shadowStyle: CaptionShadowStyle = CaptionShadowStyle.SOFT,
+    var stickerBitmap: Bitmap? = null
 )
 
 class TextEditorActivity : AppCompatActivity() {
@@ -136,6 +137,12 @@ class TextEditorActivity : AppCompatActivity() {
         if (uri != null) saveDesign(uri)
     }
 
+    private val imageStickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) addImageSticker(uri)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_text_editor)
@@ -146,6 +153,9 @@ class TextEditorActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnAddText).setOnClickListener { showTextDialog(isNewLayer = true) }
         findViewById<Button>(R.id.btnAddSticker).setOnClickListener { showStickerPicker() }
+        findViewById<Button>(R.id.btnAddImageSticker).setOnClickListener {
+            imageStickerLauncher.launch(arrayOf("image/*"))
+        }
         findViewById<Button>(R.id.btnEditText).setOnClickListener { editSelectedLayer() }
         textColorButton = findViewById(R.id.btnTextColor)
         textColorButton.setOnClickListener { showTextColorPalette() }
@@ -173,8 +183,13 @@ class TextEditorActivity : AppCompatActivity() {
         sizeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                 val sizeSp = (progress + 12).toFloat()
-                sizeLabel.text = "Size: ${sizeSp.toInt()} sp"
-                editorCanvas.selectedLayer()?.sizeSp = sizeSp
+                val layer = editorCanvas.selectedLayer()
+                sizeLabel.text = if (layer?.stickerBitmap != null) {
+                    "Sticker size: ${sizeSp.toInt()} sp"
+                } else {
+                    "Size: ${sizeSp.toInt()} sp"
+                }
+                layer?.sizeSp = sizeSp
                 editorCanvas.invalidate()
             }
 
@@ -185,14 +200,15 @@ class TextEditorActivity : AppCompatActivity() {
     }
 
     private fun updateLayerControls(layer: CaptionLayer?) {
+        val isTextLayer = layer != null && layer.stickerBitmap == null
         sizeSeekBar.isEnabled = layer != null
-        fontStyleButton.isEnabled = layer != null
-        outlineButton.isEnabled = layer != null
-        textAlignmentButton.isEnabled = layer != null
-        textColorButton.isEnabled = layer != null
+        fontStyleButton.isEnabled = isTextLayer
+        outlineButton.isEnabled = isTextLayer
+        textAlignmentButton.isEnabled = isTextLayer
+        textColorButton.isEnabled = isTextLayer
         rotationButton.isEnabled = layer != null
-        backgroundButton.isEnabled = layer != null
-        shadowButton.isEnabled = layer != null
+        backgroundButton.isEnabled = isTextLayer
+        shadowButton.isEnabled = isTextLayer
         if (layer == null) {
             sizeLabel.text = "Size: —"
             fontStyleButton.text = "Font: —"
@@ -200,6 +216,20 @@ class TextEditorActivity : AppCompatActivity() {
             textAlignmentButton.text = "Align: —"
             textColorButton.text = "Color: —"
             rotationButton.text = "Rotate: —"
+            backgroundButton.text = "Background: —"
+            shadowButton.text = "Shadow: —"
+            return
+        }
+
+        if (layer.stickerBitmap != null) {
+            val progress = (layer.sizeSp.roundToInt() - 12).coerceIn(0, sizeSeekBar.max)
+            if (sizeSeekBar.progress != progress) sizeSeekBar.progress = progress
+            sizeLabel.text = "Sticker size: ${layer.sizeSp.roundToInt()} sp"
+            fontStyleButton.text = "Font: —"
+            outlineButton.text = "Outline: —"
+            textAlignmentButton.text = "Align: —"
+            textColorButton.text = "Color: —"
+            rotationButton.text = "Rotate: ${layer.rotationDegrees.roundToInt()}°"
             backgroundButton.text = "Background: —"
             shadowButton.text = "Shadow: —"
             return
@@ -285,11 +315,50 @@ class TextEditorActivity : AppCompatActivity() {
     }
 
     private fun editSelectedLayer() {
-        if (editorCanvas.selectedLayer() == null) {
+        val layer = editorCanvas.selectedLayer()
+        if (layer == null) {
             Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
             return
         }
+        if (layer.stickerBitmap != null) {
+            Toast.makeText(this, "Image stickers can be moved and resized", Toast.LENGTH_SHORT).show()
+            return
+        }
         showTextDialog(isNewLayer = false)
+    }
+
+    private fun addImageSticker(uri: Uri) {
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                Toast.makeText(this, "Could not open this sticker image", Toast.LENGTH_SHORT).show()
+                return
+            }
+            var sampleSize = 1
+            while (bounds.outWidth / sampleSize > 2048 || bounds.outHeight / sampleSize > 2048) {
+                sampleSize *= 2
+            }
+            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val bitmap = contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, options)
+            }
+            if (bitmap == null) {
+                Toast.makeText(this, "Could not open this sticker image", Toast.LENGTH_SHORT).show()
+                return
+            }
+            editorCanvas.addLayer(
+                CaptionLayer(
+                    text = "",
+                    sizeSp = 112f,
+                    fontStyle = CaptionFontStyle.REGULAR,
+                    shadowStyle = CaptionShadowStyle.OFF,
+                    stickerBitmap = bitmap
+                )
+            )
+        } catch (_: Exception) {
+            Toast.makeText(this, "Could not open this sticker image", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun showStickerPicker() {
@@ -543,6 +612,11 @@ class TextEditorActivity : AppCompatActivity() {
         }
     }
 
+    override fun onDestroy() {
+        if (::editorCanvas.isInitialized) editorCanvas.releaseBitmaps()
+        super.onDestroy()
+    }
+
     companion object {
         const val EXTRA_IMAGE_URI = "extra_image_uri"
     }
@@ -599,7 +673,9 @@ class EditorCanvasView @JvmOverloads constructor(
 
     fun deleteSelectedLayer(): Boolean {
         if (selectedIndex !in layers.indices) return false
-        layers.removeAt(selectedIndex)
+        layers.removeAt(selectedIndex).stickerBitmap?.let { sticker ->
+            if (!sticker.isRecycled) sticker.recycle()
+        }
         selectedIndex = -1
         if (layers.isEmpty()) {
             onLayerSelectionChanged?.invoke(null)
@@ -608,6 +684,16 @@ class EditorCanvasView @JvmOverloads constructor(
         }
         invalidate()
         return true
+    }
+
+    fun releaseBitmaps() {
+        image?.takeIf { !it.isRecycled }?.recycle()
+        image = null
+        layers.forEach { layer ->
+            layer.stickerBitmap?.takeIf { !it.isRecycled }?.recycle()
+            layer.stickerBitmap = null
+        }
+        layers.clear()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -722,6 +808,31 @@ class EditorCanvasView @JvmOverloads constructor(
             resources.displayMetrics
         )
         layers.forEachIndexed { index, layer ->
+            val sticker = layer.stickerBitmap
+            if (sticker != null) {
+                val maxSide = layer.sizeSp * displayScale
+                val aspect = sticker.width.toFloat() / sticker.height.coerceAtLeast(1)
+                val stickerWidth = if (aspect >= 1f) maxSide else maxSide * aspect
+                val stickerHeight = if (aspect >= 1f) maxSide / aspect else maxSide
+                val anchorX = bounds.left + layer.x * bounds.width()
+                val anchorY = bounds.top + layer.y * bounds.height()
+                val stickerBounds = RectF(
+                    anchorX - stickerWidth / 2f,
+                    anchorY - stickerHeight / 2f,
+                    anchorX + stickerWidth / 2f,
+                    anchorY + stickerHeight / 2f
+                )
+                val savedCanvasState = canvas.save()
+                canvas.rotate(layer.rotationDegrees, anchorX, anchorY)
+                canvas.drawBitmap(sticker, null, stickerBounds, imagePaint)
+                layerBounds.add(stickerBounds)
+                if (includeSelection && index == selectedIndex) {
+                    canvas.drawRoundRect(stickerBounds, 8f * displayScale, 8f * displayScale, outlinePaint)
+                }
+                canvas.restoreToCount(savedCanvasState)
+                return@forEachIndexed
+            }
+
             textPaint.color = layer.color
             textPaint.typeface = Typeface.create("sans-serif", layer.fontStyle.typefaceStyle)
             textPaint.textAlign = layer.alignment.paintAlign
@@ -817,6 +928,20 @@ class EditorCanvasView @JvmOverloads constructor(
     }
 
     private fun calculateLayerBounds(layer: CaptionLayer, bounds: RectF, displayScale: Float): RectF {
+        layer.stickerBitmap?.let { sticker ->
+            val maxSide = layer.sizeSp * displayScale
+            val aspect = sticker.width.toFloat() / sticker.height.coerceAtLeast(1)
+            val stickerWidth = if (aspect >= 1f) maxSide else maxSide * aspect
+            val stickerHeight = if (aspect >= 1f) maxSide / aspect else maxSide
+            val anchorX = bounds.left + layer.x * bounds.width()
+            val anchorY = bounds.top + layer.y * bounds.height()
+            return RectF(
+                anchorX - stickerWidth / 2f,
+                anchorY - stickerHeight / 2f,
+                anchorX + stickerWidth / 2f,
+                anchorY + stickerHeight / 2f
+            )
+        }
         val textBounds = calculateTextBounds(layer, bounds, displayScale)
         val style = layer.shadowStyle
         val blurOutset = style.radiusSp * displayScale * 2f
