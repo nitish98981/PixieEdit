@@ -46,5 +46,14 @@ class MainActivity : AppCompatActivity() {
                 startActivity(intent)
             }
         }
+
+        val btnAddText = findViewById<Button>(R.id.btnAddText)
+        btnAddText.setOnClickListener {
+            selectedUri?.let { uri ->
+                val intent = Intent(this, TextEditorActivity::class.java)
+                intent.putExtra(TextEditorActivity.EXTRA_IMAGE_URI, uri.toString())
+                startActivity(intent)
+            }
+        }
     }
 }
