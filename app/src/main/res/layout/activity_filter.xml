@@ -2,6 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/editor_background"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -10,7 +11,10 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:background="@drawable/bg_canvas_frame"
+        android:contentDescription="Photo preview with filter adjustments"
         android:scaleType="fitCenter"
+        android:padding="8dp"
         android:layout_marginBottom="16dp"
         android:src="@android:drawable/ic_menu_gallery" />
 
@@ -18,6 +22,8 @@
         android:id="@+id/tvBrightness"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:textColor="@color/text_primary"
+        android:textSize="13sp"
         android:text="Brightness: 0"
         android:textStyle="bold" />
 
@@ -25,12 +31,18 @@
         android:id="@+id/sbBrightness"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp" />
+        android:layout_marginBottom="12dp"
+        android:contentDescription="Brightness"
+        android:progressBackgroundTint="@color/track_muted"
+        android:progressTint="@color/accent_violet"
+        android:thumbTint="@color/text_primary" />
 
     <TextView
         android:id="@+id/tvContrast"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:textColor="@color/text_primary"
+        android:textSize="13sp"
         android:text="Contrast: 1.00"
         android:textStyle="bold" />
 
@@ -38,33 +50,41 @@
         android:id="@+id/sbContrast"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp" />
+        android:layout_marginBottom="12dp"
+        android:contentDescription="Contrast"
+        android:progressBackgroundTint="@color/track_muted"
+        android:progressTint="@color/accent_violet"
+        android:thumbTint="@color/text_primary" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:layout_marginBottom="12dp">
+        android:layout_marginBottom="8dp">
 
         <Button
             android:id="@+id/btnBnW"
+            style="@style/PixieButtonSecondary"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="50dp"
             android:layout_weight="1"
-            android:text="Black &amp; White" />
+            android:contentDescription="Apply black and white filter"
+            android:text="B&amp;W" />
 
         <Button
             android:id="@+id/btnSepia"
+            style="@style/PixieButtonSecondary"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="50dp"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
             android:text="Sepia" />
 
         <Button
             android:id="@+id/btnReset"
+            style="@style/PixieButtonSecondary"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="50dp"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
             android:text="Reset" />
@@ -72,8 +92,10 @@
 
     <Button
         android:id="@+id/btnApply"
+        style="@style/PixieButtonAccent"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Apply &amp; Save" />
+        android:layout_height="54dp"
+        android:contentDescription="Export the filtered photo as a PNG"
+        android:text="Export filtered PNG" />
 
 </LinearLayout>
