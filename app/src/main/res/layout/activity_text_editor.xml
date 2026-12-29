@@ -2,52 +2,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/editor_background"
     android:orientation="vertical"
-    android:padding="12dp">
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingBottom="8dp"
-        android:text="Text design"
-        android:textSize="20sp"
-        android:textStyle="bold" />
-
-    <com.nitish.picsartclone.EditorCanvasView
-        android:id="@+id/editorCanvas"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:contentDescription="Photo with editable text layers" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/btnAddText"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Add text" />
-
-        <Button
-            android:id="@+id/btnEditText"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:text="Edit" />
-
-        <Button
-            android:id="@+id/btnDeleteText"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
-            android:text="Delete" />
-    </LinearLayout>
+    android:paddingStart="16dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -55,30 +15,150 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/btnTextColor"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="Color" />
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.1"
+                android:text="TEXT STUDIO"
+                android:textColor="@color/accent_violet_soft"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Shape your story"
+                android:textColor="@color/text_primary"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Drag text on the canvas to place it."
+                android:textColor="@color/text_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/tvTextSize"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:text="Size: 36 sp" />
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_logo_mark"
+            android:gravity="center"
+            android:text="✦"
+            android:textColor="@color/text_primary"
+            android:textSize="19sp" />
     </LinearLayout>
 
-    <SeekBar
-        android:id="@+id/sbTextSize"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:contentDescription="Text size" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_canvas_frame"
+        android:minHeight="180dp"
+        android:padding="8dp">
 
-    <Button
-        android:id="@+id/btnSaveDesign"
+        <com.nitish.picsartclone.EditorCanvasView
+            android:id="@+id/editorCanvas"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Photo with editable text layers" />
+    </FrameLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="Save PNG" />
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_control_panel"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnAddText"
+                style="@style/PixieButtonPrimary"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1.2"
+                android:text="Add text" />
+
+            <Button
+                android:id="@+id/btnEditText"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="0.9"
+                android:text="Edit" />
+
+            <Button
+                android:id="@+id/btnDeleteText"
+                style="@style/PixieButtonDanger"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="0.9"
+                android:text="Delete" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnTextColor"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:text="Color" />
+
+            <TextView
+                android:id="@+id/tvTextSize"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:gravity="end|center_vertical"
+                android:text="Size: 36 sp"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/sbTextSize"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:contentDescription="Text size"
+            android:max="68"
+            android:progress="24"
+            android:progressBackgroundTint="@color/track_muted"
+            android:progressTint="@color/accent_violet"
+            android:splitTrack="false"
+            android:thumbTint="@color/text_primary" />
+
+        <Button
+            android:id="@+id/btnSaveDesign"
+            style="@style/PixieButtonAccent"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="5dp"
+            android:text="Save design as PNG" />
+    </LinearLayout>
 </LinearLayout>
