@@ -8,14 +8,19 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import java.io.InputStream
 
 class CropActivity : AppCompatActivity() {
 
     private lateinit var imageView: ImageView
     private var currentBitmap: Bitmap? = null
-    private var rotationDegrees = 0f
+
+    private val saveImageLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("image/png")
+    ) { uri ->
+        if (uri != null) saveBitmap(uri)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,8 +36,7 @@ class CropActivity : AppCompatActivity() {
         uri?.let { loadBitmap(it) }
 
         btnRotate.setOnClickListener {
-            rotationDegrees = (rotationDegrees + 90f) % 360f
-            applyTransform()
+            rotateCurrentBitmap()
         }
 
         btnCrop.setOnClickListener {
@@ -43,36 +47,75 @@ class CropActivity : AppCompatActivity() {
                 val y = (bmp.height - size) / 2
                 val cropped = Bitmap.createBitmap(bmp, x, y, size, size)
                 currentBitmap = cropped
-                rotationDegrees = 0f
                 imageView.setImageBitmap(cropped)
+                if (cropped !== bmp && !bmp.isRecycled) bmp.recycle()
             }
         }
 
         btnSave.setOnClickListener {
-            Toast.makeText(this, "Saved (in-memory).", Toast.LENGTH_SHORT).show()
-            finish()
+            if (currentBitmap == null) {
+                Toast.makeText(this, "No image is available to save", Toast.LENGTH_SHORT).show()
+            } else {
+                saveImageLauncher.launch("pixieedit-crop.png")
+            }
         }
     }
 
     private fun loadBitmap(uri: Uri) {
         try {
-            val input: InputStream? = contentResolver.openInputStream(uri)
-            val bmp = BitmapFactory.decodeStream(input)
-            input?.close()
+            val bmp = contentResolver.openInputStream(uri)?.use { input ->
+                BitmapFactory.decodeStream(input)
+            }
+            if (bmp == null) {
+                Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show()
+                return
+            }
             currentBitmap = bmp
             imageView.setImageBitmap(bmp)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             Toast.makeText(this, "Failed to load image", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun applyTransform() {
+    private fun rotateCurrentBitmap() {
         currentBitmap?.let { bmp ->
-            val matrix = Matrix()
-            matrix.postRotate(rotationDegrees)
-            val rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
-            imageView.setImageBitmap(rotated)
+            try {
+                val matrix = Matrix().apply { postRotate(90f) }
+                val rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
+                currentBitmap = rotated
+                imageView.setImageBitmap(rotated)
+                if (rotated !== bmp && !bmp.isRecycled) bmp.recycle()
+            } catch (_: Exception) {
+                Toast.makeText(this, "Could not rotate image", Toast.LENGTH_SHORT).show()
+            }
         }
+    }
+
+    private fun saveBitmap(uri: Uri) {
+        val bitmap = currentBitmap ?: run {
+            Toast.makeText(this, "No image is available to save", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        try {
+            val saved = contentResolver.openOutputStream(uri)?.use { output ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+            } ?: false
+            Toast.makeText(
+                this,
+                if (saved) "Cropped image saved" else "Could not save image",
+                Toast.LENGTH_SHORT
+            ).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Could not save image", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onDestroy() {
+        imageView.setImageDrawable(null)
+        currentBitmap?.takeIf { !it.isRecycled }?.recycle()
+        currentBitmap = null
+        super.onDestroy()
     }
 
     companion object {
