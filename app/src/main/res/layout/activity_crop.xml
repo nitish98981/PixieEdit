@@ -41,6 +41,32 @@
             android:text="Center crop" />
     </LinearLayout>
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnFlipHorizontal"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_weight="1"
+            android:contentDescription="Flip photo horizontally"
+            android:text="Flip horizontal" />
+
+        <Button
+            android:id="@+id/btnFlipVertical"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:contentDescription="Flip photo vertically"
+            android:text="Flip vertical" />
+    </LinearLayout>
+
     <Button
         android:id="@+id/btnSave"
         style="@style/PixieButtonAccent"
