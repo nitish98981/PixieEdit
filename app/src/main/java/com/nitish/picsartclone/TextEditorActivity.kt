@@ -48,6 +48,13 @@ enum class CaptionTextAlignment(val label: String, val paintAlign: Paint.Align) 
     RIGHT("Right", Paint.Align.RIGHT)
 }
 
+enum class CaptionBackgroundStyle(val label: String, val color: Int?) {
+    NONE("None", null),
+    BLACK("Black", Color.BLACK),
+    WHITE("White", Color.WHITE),
+    VIOLET("Violet", Color.rgb(124, 58, 237))
+}
+
 private data class CaptionColorOption(val label: String, val color: Int)
 
 data class CaptionLayer(
@@ -59,7 +66,8 @@ data class CaptionLayer(
     var fontStyle: CaptionFontStyle = CaptionFontStyle.BOLD,
     var outlineStyle: CaptionOutlineStyle = CaptionOutlineStyle.NONE,
     var alignment: CaptionTextAlignment = CaptionTextAlignment.CENTER,
-    var rotationDegrees: Float = 0f
+    var rotationDegrees: Float = 0f,
+    var backgroundStyle: CaptionBackgroundStyle = CaptionBackgroundStyle.NONE
 )
 
 class TextEditorActivity : AppCompatActivity() {
@@ -71,6 +79,7 @@ class TextEditorActivity : AppCompatActivity() {
     private lateinit var textAlignmentButton: Button
     private lateinit var textColorButton: Button
     private lateinit var rotationButton: Button
+    private lateinit var backgroundButton: Button
 
     private val textColorOptions = listOf(
         CaptionColorOption("White", Color.WHITE),
@@ -119,6 +128,8 @@ class TextEditorActivity : AppCompatActivity() {
         textAlignmentButton.setOnClickListener { cycleSelectedTextAlignment() }
         rotationButton = findViewById(R.id.btnTextRotate)
         rotationButton.setOnClickListener { showRotationDialog() }
+        backgroundButton = findViewById(R.id.btnTextBackground)
+        backgroundButton.setOnClickListener { cycleSelectedBackgroundStyle() }
         editorCanvas.onLayerSelectionChanged = ::updateLayerControls
         sizeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -141,6 +152,7 @@ class TextEditorActivity : AppCompatActivity() {
         textAlignmentButton.isEnabled = layer != null
         textColorButton.isEnabled = layer != null
         rotationButton.isEnabled = layer != null
+        backgroundButton.isEnabled = layer != null
         if (layer == null) {
             sizeLabel.text = "Size: —"
             fontStyleButton.text = "Font: —"
@@ -148,6 +160,7 @@ class TextEditorActivity : AppCompatActivity() {
             textAlignmentButton.text = "Align: —"
             textColorButton.text = "Color: —"
             rotationButton.text = "Rotate: —"
+            backgroundButton.text = "Background: —"
             return
         }
 
@@ -159,6 +172,7 @@ class TextEditorActivity : AppCompatActivity() {
         textAlignmentButton.text = "Align: ${layer.alignment.label}"
         textColorButton.text = "Color: ${textColorLabel(layer.color)}"
         rotationButton.text = "Rotate: ${layer.rotationDegrees.roundToInt()}°"
+        backgroundButton.text = "Background: ${layer.backgroundStyle.label}"
     }
 
     private fun loadImage(uri: Uri?) {
@@ -376,6 +390,19 @@ class TextEditorActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
 
+    private fun cycleSelectedBackgroundStyle() {
+        val layer = editorCanvas.selectedLayer()
+        if (layer == null) {
+            Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val styles = CaptionBackgroundStyle.values()
+        layer.backgroundStyle = styles[(layer.backgroundStyle.ordinal + 1) % styles.size]
+        updateLayerControls(layer)
+        editorCanvas.invalidate()
+    }
+
     private fun deleteSelectedLayer() {
         if (!editorCanvas.deleteSelectedLayer()) {
             Toast.makeText(this, "Select a text layer to delete", Toast.LENGTH_SHORT).show()
@@ -439,6 +466,7 @@ class EditorCanvasView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         strokeJoin = Paint.Join.ROUND
     }
+    private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         style = Paint.Style.STROKE
@@ -597,6 +625,12 @@ class EditorCanvasView @JvmOverloads constructor(
             val hitBounds = calculateLayerBounds(layer, bounds, displayScale)
             val savedCanvasState = canvas.save()
             canvas.rotate(layer.rotationDegrees, anchorX, centerY)
+
+            layer.backgroundStyle.color?.let { backgroundColor ->
+                backgroundPaint.color = backgroundColor
+                val cornerRadius = minOf(12f * displayScale, hitBounds.height() / 2f)
+                canvas.drawRoundRect(hitBounds, cornerRadius, cornerRadius, backgroundPaint)
+            }
 
             layer.outlineStyle.color?.let { outlineColor ->
                 textOutlinePaint.color = outlineColor
