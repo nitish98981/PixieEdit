@@ -2,6 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/editor_background"
     android:orientation="vertical"
     android:padding="16dp">
 
@@ -10,36 +11,42 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:background="@drawable/bg_canvas_frame"
+        android:contentDescription="Photo preview for cropping and rotation"
+        android:padding="8dp"
         android:scaleType="fitCenter"
         android:src="@android:drawable/ic_menu_gallery" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginTop="16dp">
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
 
         <Button
             android:id="@+id/btnRotate"
+            style="@style/PixieButtonSecondary"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="52dp"
             android:layout_weight="1"
-            android:text="Rotate 90" />
+            android:text="Rotate 90°" />
 
         <Button
             android:id="@+id/btnCrop"
+            style="@style/PixieButtonSecondary"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="52dp"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
-            android:text="Crop (center)" />
-
-        <Button
-            android:id="@+id/btnSave"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="8dp"
-            android:text="Save" />
+            android:text="Center crop" />
     </LinearLayout>
+
+    <Button
+        android:id="@+id/btnSave"
+        style="@style/PixieButtonAccent"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:layout_marginTop="8dp"
+        android:contentDescription="Export the cropped photo as a PNG"
+        android:text="Save cropped PNG" />
 </LinearLayout>
