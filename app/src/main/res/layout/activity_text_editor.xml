@@ -177,6 +177,15 @@
                 android:layout_marginStart="8dp"
                 android:contentDescription="Change text alignment"
                 android:text="Align" />
+
+            <Button
+                android:id="@+id/btnTextRotate"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="Rotate selected text"
+                android:text="Rotate" />
         </LinearLayout>
 
         <SeekBar
