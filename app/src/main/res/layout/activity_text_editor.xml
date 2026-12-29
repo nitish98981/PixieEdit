@@ -114,14 +114,31 @@
                 android:text="Delete" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btnAddSticker"
-            style="@style/PixieButtonSecondary"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="46dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:contentDescription="Add a sticker to the canvas"
-            android:text="Add sticker" />
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnAddSticker"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:contentDescription="Add an emoji sticker to the canvas"
+                android:text="Emoji sticker" />
+
+            <Button
+                android:id="@+id/btnAddImageSticker"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:contentDescription="Import an image sticker from your photos"
+                android:text="Image sticker" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
