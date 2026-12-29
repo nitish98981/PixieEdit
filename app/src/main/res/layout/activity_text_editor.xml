@@ -151,14 +151,31 @@
                 android:text="Outline" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btnTextBackground"
-            style="@style/PixieButtonSecondary"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="46dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:contentDescription="Choose a background for selected text"
-            android:text="Text background" />
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnTextBackground"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:contentDescription="Choose a background for selected text"
+                android:text="Background" />
+
+            <Button
+                android:id="@+id/btnTextShadow"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:contentDescription="Toggle shadow for selected text"
+                android:text="Shadow" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
