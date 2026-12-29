@@ -17,10 +17,13 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.GridLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -68,6 +71,7 @@ enum class CaptionShadowStyle(
 }
 
 private data class CaptionColorOption(val label: String, val color: Int)
+private data class StickerOption(val label: String, val emoji: String)
 
 data class CaptionLayer(
     var text: String,
@@ -107,6 +111,24 @@ class TextEditorActivity : AppCompatActivity() {
         CaptionColorOption("Purple", Color.rgb(156, 39, 176)),
         CaptionColorOption("Pink", Color.rgb(233, 30, 99))
     )
+    private val stickerOptions = listOf(
+        StickerOption("Sparkles", "✨"),
+        StickerOption("Star", "⭐"),
+        StickerOption("Heart", "❤️"),
+        StickerOption("Fire", "🔥"),
+        StickerOption("Rainbow", "🌈"),
+        StickerOption("Flower", "🌸"),
+        StickerOption("Butterfly", "🦋"),
+        StickerOption("Sun", "☀️"),
+        StickerOption("Party popper", "🎉"),
+        StickerOption("Balloon", "🎈"),
+        StickerOption("Rocket", "🚀"),
+        StickerOption("Clapping hands", "👏"),
+        StickerOption("Thumbs up", "👍"),
+        StickerOption("Smiling face", "😊"),
+        StickerOption("Laughing face", "😂"),
+        StickerOption("Hundred points", "💯")
+    )
 
     private val saveImageLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("image/png")
@@ -123,6 +145,7 @@ class TextEditorActivity : AppCompatActivity() {
         loadImage(intent.getStringExtra(EXTRA_IMAGE_URI)?.let(Uri::parse))
 
         findViewById<Button>(R.id.btnAddText).setOnClickListener { showTextDialog(isNewLayer = true) }
+        findViewById<Button>(R.id.btnAddSticker).setOnClickListener { showStickerPicker() }
         findViewById<Button>(R.id.btnEditText).setOnClickListener { editSelectedLayer() }
         textColorButton = findViewById(R.id.btnTextColor)
         textColorButton.setOnClickListener { showTextColorPalette() }
@@ -267,6 +290,63 @@ class TextEditorActivity : AppCompatActivity() {
             return
         }
         showTextDialog(isNewLayer = false)
+    }
+
+    private fun showStickerPicker() {
+        val stickerDialog = AlertDialog.Builder(this)
+            .setTitle("Choose a sticker")
+            .setNegativeButton("Cancel", null)
+            .create()
+
+        val grid = GridLayout(this).apply {
+            columnCount = 4
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        stickerOptions.forEachIndexed { index, option ->
+            val stickerButton = Button(this).apply {
+                text = option.emoji
+                textSize = 30f
+                contentDescription = option.label
+                isAllCaps = false
+                minWidth = 0
+                minimumWidth = 0
+                minHeight = dp(68)
+                minimumHeight = dp(68)
+                setPadding(dp(2), dp(2), dp(2), dp(2))
+                setOnClickListener {
+                    editorCanvas.addLayer(
+                        CaptionLayer(
+                            text = option.emoji,
+                            sizeSp = 64f,
+                            fontStyle = CaptionFontStyle.REGULAR
+                        )
+                    )
+                    stickerDialog.dismiss()
+                }
+            }
+            val layoutParams = GridLayout.LayoutParams(
+                GridLayout.spec(index / 4, 1f),
+                GridLayout.spec(index % 4, 1f)
+            ).apply {
+                width = 0
+                height = dp(72)
+                setMargins(dp(3), dp(3), dp(3), dp(3))
+            }
+            grid.addView(stickerButton, layoutParams)
+        }
+
+        val scrollView = ScrollView(this).apply {
+            isFillViewport = true
+            addView(
+                grid,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+        stickerDialog.setView(scrollView)
+        stickerDialog.show()
     }
 
     private fun showTextColorPalette() {
