@@ -72,6 +72,8 @@ enum class CaptionShadowStyle(
 
 private data class CaptionColorOption(val label: String, val color: Int)
 private data class StickerOption(val label: String, val emoji: String)
+private data class DrawPoint(val x: Float, val y: Float)
+private data class DrawStroke(val color: Int, val points: MutableList<DrawPoint>)
 
 data class CaptionLayer(
     var text: String,
@@ -155,6 +157,18 @@ class TextEditorActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnAddSticker).setOnClickListener { showStickerPicker() }
         findViewById<Button>(R.id.btnAddImageSticker).setOnClickListener {
             imageStickerLauncher.launch(arrayOf("image/*"))
+        }
+        val drawModeButton = findViewById<Button>(R.id.btnDrawMode)
+        val brushColorButton = findViewById<Button>(R.id.btnBrushColor)
+        drawModeButton.setOnClickListener {
+            editorCanvas.isDrawingEnabled = !editorCanvas.isDrawingEnabled
+            drawModeButton.text = if (editorCanvas.isDrawingEnabled) "Done drawing" else "Draw"
+            drawModeButton.isSelected = editorCanvas.isDrawingEnabled
+        }
+        brushColorButton.setOnClickListener { showBrushColorPicker(brushColorButton) }
+        findViewById<Button>(R.id.btnClearDrawing).setOnClickListener {
+            editorCanvas.clearDrawing()
+            Toast.makeText(this, "Drawing cleared", Toast.LENGTH_SHORT).show()
         }
         findViewById<Button>(R.id.btnEditText).setOnClickListener { editSelectedLayer() }
         textColorButton = findViewById(R.id.btnTextColor)
@@ -418,6 +432,21 @@ class TextEditorActivity : AppCompatActivity() {
         stickerDialog.show()
     }
 
+    private fun showBrushColorPicker(button: Button) {
+        val colors = intArrayOf(
+            Color.WHITE, Color.BLACK, Color.RED, Color.rgb(255, 152, 0), Color.YELLOW,
+            Color.GREEN, Color.CYAN, Color.BLUE, Color.rgb(156, 39, 176), Color.rgb(233, 30, 99)
+        )
+        val labels = arrayOf("White", "Black", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink")
+        AlertDialog.Builder(this)
+            .setTitle("Brush color")
+            .setItems(labels) { _, which ->
+                editorCanvas.brushColor = colors[which]
+                button.text = "Brush: ${labels[which]}"
+            }
+            .show()
+    }
+
     private fun showTextColorPalette() {
         val layer = editorCanvas.selectedLayer()
         if (layer == null) {
@@ -630,6 +659,10 @@ class EditorCanvasView @JvmOverloads constructor(
     private val layers = mutableListOf<CaptionLayer>()
     private val layerBounds = mutableListOf<RectF>()
     private var imageBounds = RectF()
+    private val drawStrokes = mutableListOf<DrawStroke>()
+    private var activeStroke: DrawStroke? = null
+    var isDrawingEnabled: Boolean = false
+    var brushColor: Int = Color.WHITE
     private var selectedIndex = -1
     private var draggingIndex = -1
     private var dragOffsetX = 0f
@@ -702,10 +735,12 @@ class EditorCanvasView @JvmOverloads constructor(
         imageBounds = fitRect(bitmap.width, bitmap.height, width.toFloat(), height.toFloat())
         canvas.drawColor(Color.rgb(24, 24, 28))
         canvas.drawBitmap(bitmap, null, imageBounds, imagePaint)
+        drawFreehand(canvas, imageBounds)
         drawLayers(canvas, imageBounds, includeSelection = true)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (isDrawingEnabled) return handleDrawingTouch(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 refreshPreviewGeometry()
@@ -769,6 +804,87 @@ class EditorCanvasView @JvmOverloads constructor(
         return true
     }
 
+    private fun handleDrawingTouch(event: MotionEvent): Boolean {
+        if (imageBounds.isEmpty || !imageBounds.contains(event.x, event.y)) {
+            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                activeStroke = null
+                parent?.requestDisallowInterceptTouchEvent(false)
+            }
+            return true
+        }
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val point = normalizedPoint(event.x, event.y, imageBounds)
+                activeStroke = DrawStroke(brushColor, mutableListOf(point)).also(drawStrokes::add)
+                parent?.requestDisallowInterceptTouchEvent(true)
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val stroke = activeStroke ?: return true
+                for (i in 0 until event.historySize) {
+                    stroke.points.add(normalizedPoint(event.getHistoricalX(i), event.getHistoricalY(i), imageBounds))
+                }
+                stroke.points.add(normalizedPoint(event.x, event.y, imageBounds))
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                activeStroke?.points?.add(normalizedPoint(event.x, event.y, imageBounds))
+                activeStroke = null
+                parent?.requestDisallowInterceptTouchEvent(false)
+                invalidate()
+                performClick()
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                activeStroke = null
+                parent?.requestDisallowInterceptTouchEvent(false)
+                invalidate()
+                return true
+            }
+        }
+        return true
+    }
+
+    fun clearDrawing() {
+        drawStrokes.clear()
+        activeStroke = null
+        invalidate()
+    }
+
+    private fun normalizedPoint(x: Float, y: Float, bounds: RectF) = DrawPoint(
+        ((x - bounds.left) / bounds.width()).coerceIn(0f, 1f),
+        ((y - bounds.top) / bounds.height()).coerceIn(0f, 1f)
+    )
+
+    private fun drawFreehand(canvas: Canvas, bounds: RectF, scaleOverride: Float? = null) {
+        val displayScale = scaleOverride ?: resources.displayMetrics.density
+        val brush = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        drawStrokes.forEach { stroke ->
+            if (stroke.points.isEmpty()) return@forEach
+            brush.color = stroke.color
+            brush.strokeWidth = 5f * displayScale
+            val path = android.graphics.Path()
+            val first = stroke.points.first()
+            val firstX = bounds.left + first.x * bounds.width()
+            val firstY = bounds.top + first.y * bounds.height()
+            path.moveTo(firstX, firstY)
+            if (stroke.points.size == 1) {
+                canvas.drawCircle(firstX, firstY, brush.strokeWidth / 2f, Paint(brush).apply { style = Paint.Style.FILL })
+            } else {
+                stroke.points.drop(1).forEach { point ->
+                    path.lineTo(bounds.left + point.x * bounds.width(), bounds.top + point.y * bounds.height())
+                }
+                canvas.drawPath(path, brush)
+            }
+        }
+    }
+
     override fun performClick(): Boolean {
         super.performClick()
         return true
@@ -791,6 +907,7 @@ class EditorCanvasView @JvmOverloads constructor(
             resources.displayMetrics
         )
         val scale = spToPreviewPx * bitmap.width.toFloat() / previewBounds.width().coerceAtLeast(1f)
+        drawFreehand(canvas, outputBounds, bitmap.width.toFloat() / previewBounds.width().coerceAtLeast(1f))
         drawLayers(canvas, outputBounds, includeSelection = false, scaleOverride = scale)
         return result
     }
