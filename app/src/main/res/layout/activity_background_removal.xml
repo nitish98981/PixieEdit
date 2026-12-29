@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
+        android:text="Background removal"
+        android:textColor="@color/text_primary"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvRemovalStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="12dp"
+        android:text="Preparing the on-device model…"
+        android:textColor="@color/text_muted"
+        android:textSize="14sp" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/surface_primary">
+
+        <com.nitish.picsartclone.CheckerboardView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Checkerboard showing transparent background" />
+
+        <ImageView
+            android:id="@+id/ivRemovedPreview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Photo preview with background removed"
+            android:scaleType="fitCenter" />
+
+        <ProgressBar
+            android:id="@+id/progressRemoval"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center" />
+    </FrameLayout>
+
+    <Button
+        android:id="@+id/btnRetryRemoval"
+        style="@style/PixieButtonSecondary"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="12dp"
+        android:text="Try again"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/btnSaveCutout"
+        style="@style/PixieButtonAccent"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="8dp"
+        android:enabled="false"
+        android:text="Save transparent PNG" />
+</LinearLayout>
