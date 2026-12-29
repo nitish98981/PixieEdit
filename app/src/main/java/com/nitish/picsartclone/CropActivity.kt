@@ -30,6 +30,8 @@ class CropActivity : AppCompatActivity() {
         val btnRotate = findViewById<Button>(R.id.btnRotate)
         val btnCrop = findViewById<Button>(R.id.btnCrop)
         val btnSave = findViewById<Button>(R.id.btnSave)
+        val btnFlipHorizontal = findViewById<Button>(R.id.btnFlipHorizontal)
+        val btnFlipVertical = findViewById<Button>(R.id.btnFlipVertical)
 
         val uriString = intent.getStringExtra(EXTRA_IMAGE_URI)
         val uri = uriString?.let { Uri.parse(it) }
@@ -37,6 +39,14 @@ class CropActivity : AppCompatActivity() {
 
         btnRotate.setOnClickListener {
             rotateCurrentBitmap()
+        }
+
+        btnFlipHorizontal.setOnClickListener {
+            flipCurrentBitmap(horizontal = true)
+        }
+
+        btnFlipVertical.setOnClickListener {
+            flipCurrentBitmap(horizontal = false)
         }
 
         btnCrop.setOnClickListener {
@@ -81,13 +91,38 @@ class CropActivity : AppCompatActivity() {
         currentBitmap?.let { bmp ->
             try {
                 val matrix = Matrix().apply { postRotate(90f) }
-                val rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
-                currentBitmap = rotated
-                imageView.setImageBitmap(rotated)
-                if (rotated !== bmp && !bmp.isRecycled) bmp.recycle()
+                replaceBitmapWithTransform(bmp, matrix, "Could not rotate image")
             } catch (_: Exception) {
                 Toast.makeText(this, "Could not rotate image", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    private fun flipCurrentBitmap(horizontal: Boolean) {
+        currentBitmap?.let { bmp ->
+            val matrix = Matrix().apply {
+                if (horizontal) {
+                    setScale(-1f, 1f, bmp.width / 2f, bmp.height / 2f)
+                } else {
+                    setScale(1f, -1f, bmp.width / 2f, bmp.height / 2f)
+                }
+            }
+            replaceBitmapWithTransform(
+                bmp,
+                matrix,
+                if (horizontal) "Could not flip image horizontally" else "Could not flip image vertically"
+            )
+        }
+    }
+
+    private fun replaceBitmapWithTransform(source: Bitmap, matrix: Matrix, errorMessage: String) {
+        try {
+            val transformed = Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+            currentBitmap = transformed
+            imageView.setImageBitmap(transformed)
+            if (transformed !== source && !source.isRecycled) source.recycle()
+        } catch (_: Exception) {
+            Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
         }
     }
 
