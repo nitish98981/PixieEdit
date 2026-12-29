@@ -127,35 +127,40 @@ class FilterActivity : AppCompatActivity() {
         val matrix = buildContrastBrightnessMatrix(contrast, brightness)
         val paint = Paint()
         paint.colorFilter = ColorMatrixColorFilter(matrix)
-        filteredBitmap = bmp.copy(bmp.config, true)
-        val canvas = android.graphics.Canvas(filteredBitmap)
+        val out = bmp.copy(bmp.config, true)
+        filteredBitmap = out
+        val canvas = android.graphics.Canvas(out)
         canvas.drawBitmap(bmp, 0f, 0f, paint)
-        imageView.setImageBitmap(filteredBitmap)
+        imageView.setImageBitmap(out)
     }
 
     private fun buildContrastBrightnessMatrix(contrast: Float, brightness: Float): ColorMatrix {
-        val cm = ColorMatrix()
-        cm.setContrast(contrast)
-        val arr = FloatArray(20)
-        cm.getArray(arr)
-        // brightness offset added to R/G/B translation elements
-        arr[4] += brightness
-        arr[9] += brightness
-        arr[14] += brightness
-        cm.setArray(arr)
-        return cm
+        // contrast scales around 0.5 midpoint; brightness is an additive offset (-100..100)
+        val c = contrast
+        val t = (0.5f - c * 0.5f) + (brightness / 200f)
+        return ColorMatrix(floatArrayOf(
+            c, 0f, 0f, 0f, t,
+            0f, c, 0f, 0f, t,
+            0f, 0f, c, 0f, t,
+            0f, 0f, 0f, 1f, 0f
+        ))
     }
 
     private fun applyBlackAndWhite() {
         val bmp = currentBitmap ?: return
-        val matrix = ColorMatrix()
-        matrix.setSaturation(0f) // grayscale
+        val matrix = ColorMatrix(floatArrayOf(
+            0.2126f, 0.7152f, 0.0722f, 0f, 0f,
+            0.2126f, 0.7152f, 0.0722f, 0f, 0f,
+            0.2126f, 0.7152f, 0.0722f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f
+        )) // grayscale luminance
         val paint = Paint()
         paint.colorFilter = ColorMatrixColorFilter(matrix)
-        filteredBitmap = bmp.copy(bmp.config, true)
-        val canvas = android.graphics.Canvas(filteredBitmap)
+        val out = bmp.copy(bmp.config, true)
+        filteredBitmap = out
+        val canvas = android.graphics.Canvas(out)
         canvas.drawBitmap(bmp, 0f, 0f, paint)
-        imageView.setImageBitmap(filteredBitmap)
+        imageView.setImageBitmap(out)
         // reset sliders
         sbBrightness.progress = 100
         sbContrast.progress = 100
