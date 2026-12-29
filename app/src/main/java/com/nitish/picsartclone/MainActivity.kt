@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 
@@ -52,6 +53,17 @@ class MainActivity : AppCompatActivity() {
             selectedUri?.let { uri ->
                 val intent = Intent(this, TextEditorActivity::class.java)
                 intent.putExtra(TextEditorActivity.EXTRA_IMAGE_URI, uri.toString())
+                startActivity(intent)
+            }
+        }
+
+        findViewById<Button>(R.id.btnRemoveBackground).setOnClickListener {
+            val uri = selectedUri
+            if (uri == null) {
+                Toast.makeText(this, "Choose a photo first", Toast.LENGTH_SHORT).show()
+            } else {
+                val intent = Intent(this, BackgroundRemovalActivity::class.java)
+                intent.putExtra(BackgroundRemovalActivity.EXTRA_IMAGE_URI, uri.toString())
                 startActivity(intent)
             }
         }
