@@ -23,6 +23,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import kotlin.math.roundToInt
 
 data class CaptionLayer(
     var text: String,
@@ -35,6 +36,7 @@ data class CaptionLayer(
 class TextEditorActivity : AppCompatActivity() {
     private lateinit var editorCanvas: EditorCanvasView
     private lateinit var sizeLabel: TextView
+    private lateinit var sizeSeekBar: SeekBar
 
     private val saveImageLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("image/png")
@@ -58,9 +60,10 @@ class TextEditorActivity : AppCompatActivity() {
             saveImageLauncher.launch("pixieedit-design.png")
         }
 
-        val sizeSeekBar = findViewById<SeekBar>(R.id.sbTextSize)
+        sizeSeekBar = findViewById(R.id.sbTextSize)
         sizeSeekBar.max = 68
         sizeSeekBar.progress = 24
+        editorCanvas.onLayerSelectionChanged = ::updateSizeControls
         sizeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                 val sizeSp = (progress + 12).toFloat()
@@ -72,6 +75,19 @@ class TextEditorActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
         })
+        updateSizeControls(editorCanvas.selectedLayer())
+    }
+
+    private fun updateSizeControls(layer: CaptionLayer?) {
+        sizeSeekBar.isEnabled = layer != null
+        if (layer == null) {
+            sizeLabel.text = "Size: —"
+            return
+        }
+
+        val progress = (layer.sizeSp.roundToInt() - 12).coerceIn(0, sizeSeekBar.max)
+        if (sizeSeekBar.progress != progress) sizeSeekBar.progress = progress
+        sizeLabel.text = "Size: ${layer.sizeSp.roundToInt()} sp"
     }
 
     private fun loadImage(uri: Uri?) {
@@ -205,6 +221,10 @@ class EditorCanvasView @JvmOverloads constructor(
     private var imageBounds = RectF()
     private var selectedIndex = -1
     private var draggingIndex = -1
+    private var dragOffsetX = 0f
+    private var dragOffsetY = 0f
+
+    var onLayerSelectionChanged: ((CaptionLayer?) -> Unit)? = null
 
     private val imagePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -225,7 +245,7 @@ class EditorCanvasView @JvmOverloads constructor(
 
     fun addLayer(layer: CaptionLayer) {
         layers.add(layer)
-        selectedIndex = layers.lastIndex
+        selectLayer(layers.lastIndex)
         invalidate()
     }
 
@@ -234,7 +254,12 @@ class EditorCanvasView @JvmOverloads constructor(
     fun deleteSelectedLayer(): Boolean {
         if (selectedIndex !in layers.indices) return false
         layers.removeAt(selectedIndex)
-        selectedIndex = layers.lastIndex
+        selectedIndex = -1
+        if (layers.isEmpty()) {
+            onLayerSelectionChanged?.invoke(null)
+        } else {
+            selectLayer(layers.lastIndex)
+        }
         invalidate()
         return true
     }
@@ -251,10 +276,17 @@ class EditorCanvasView @JvmOverloads constructor(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                refreshPreviewGeometry()
                 draggingIndex = layerBounds.indices.reversed().firstOrNull {
                     layerBounds[it].contains(event.x, event.y)
                 } ?: -1
-                selectedIndex = draggingIndex
+                selectLayer(draggingIndex)
+                if (draggingIndex in layerBounds.indices) {
+                    val selectedBounds = layerBounds[draggingIndex]
+                    dragOffsetX = event.x - selectedBounds.centerX()
+                    dragOffsetY = event.y - selectedBounds.centerY()
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                }
                 invalidate()
                 return true
             }
@@ -262,8 +294,21 @@ class EditorCanvasView @JvmOverloads constructor(
             MotionEvent.ACTION_MOVE -> {
                 if (draggingIndex in layers.indices && imageBounds.width() > 0f && imageBounds.height() > 0f) {
                     val layer = layers[draggingIndex]
-                    layer.x = ((event.x - imageBounds.left) / imageBounds.width()).coerceIn(0.05f, 0.95f)
-                    layer.y = ((event.y - imageBounds.top) / imageBounds.height()).coerceIn(0.08f, 0.92f)
+                    val textBounds = layerBounds[draggingIndex]
+                    val centerX = clampCenter(
+                        event.x - dragOffsetX,
+                        imageBounds.left + textBounds.width() / 2f,
+                        imageBounds.right - textBounds.width() / 2f,
+                        imageBounds.centerX()
+                    )
+                    val centerY = clampCenter(
+                        event.y - dragOffsetY,
+                        imageBounds.top + textBounds.height() / 2f,
+                        imageBounds.bottom - textBounds.height() / 2f,
+                        imageBounds.centerY()
+                    )
+                    layer.x = ((centerX - imageBounds.left) / imageBounds.width()).coerceIn(0f, 1f)
+                    layer.y = ((centerY - imageBounds.top) / imageBounds.height()).coerceIn(0f, 1f)
                     invalidate()
                 }
                 return true
@@ -272,11 +317,13 @@ class EditorCanvasView @JvmOverloads constructor(
             MotionEvent.ACTION_UP -> {
                 performClick()
                 draggingIndex = -1
+                parent?.requestDisallowInterceptTouchEvent(false)
                 return true
             }
 
             MotionEvent.ACTION_CANCEL -> {
                 draggingIndex = -1
+                parent?.requestDisallowInterceptTouchEvent(false)
                 return true
             }
         }
@@ -294,7 +341,17 @@ class EditorCanvasView @JvmOverloads constructor(
         val canvas = Canvas(result)
         canvas.drawBitmap(bitmap, 0f, 0f, imagePaint)
         val outputBounds = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
-        val scale = bitmap.width.toFloat() / imageBounds.width().coerceAtLeast(1f)
+        val previewBounds = if (width > 0 && height > 0) {
+            fitRect(bitmap.width, bitmap.height, width.toFloat(), height.toFloat())
+        } else {
+            imageBounds
+        }
+        val spToPreviewPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP,
+            1f,
+            resources.displayMetrics
+        )
+        val scale = spToPreviewPx * bitmap.width.toFloat() / previewBounds.width().coerceAtLeast(1f)
         drawLayers(canvas, outputBounds, includeSelection = false, scaleOverride = scale)
         return result
     }
@@ -321,25 +378,61 @@ class EditorCanvasView @JvmOverloads constructor(
             val centerY = bounds.top + layer.y * bounds.height()
             val firstBaseline = centerY - (lines.size - 1) * lineHeight / 2f -
                 (fontMetrics.ascent + fontMetrics.descent) / 2f
-            var textWidth = 0f
 
             lines.forEachIndexed { lineIndex, line ->
-                textWidth = maxOf(textWidth, textPaint.measureText(line))
                 canvas.drawText(line, centerX, firstBaseline + lineIndex * lineHeight, textPaint)
             }
 
-            val textHeight = maxOf(lineHeight, lines.size * lineHeight)
-            val hitBounds = RectF(
-                centerX - maxOf(textWidth / 2f, 24f * displayScale),
-                centerY - textHeight / 2f - 10f * displayScale,
-                centerX + maxOf(textWidth / 2f, 24f * displayScale),
-                centerY + textHeight / 2f + 10f * displayScale
-            )
+            val hitBounds = calculateLayerBounds(layer, bounds, displayScale)
             layerBounds.add(hitBounds)
             if (includeSelection && index == selectedIndex) {
                 canvas.drawRoundRect(hitBounds, 8f * displayScale, 8f * displayScale, outlinePaint)
             }
         }
+    }
+
+    private fun refreshPreviewGeometry() {
+        val bitmap = image ?: return
+        if (width <= 0 || height <= 0) return
+        imageBounds = fitRect(bitmap.width, bitmap.height, width.toFloat(), height.toFloat())
+        val displayScale = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP,
+            1f,
+            resources.displayMetrics
+        )
+        layerBounds.clear()
+        layers.forEach { layer ->
+            layerBounds.add(calculateLayerBounds(layer, imageBounds, displayScale))
+        }
+    }
+
+    private fun calculateLayerBounds(layer: CaptionLayer, bounds: RectF, displayScale: Float): RectF {
+        textPaint.textSize = layer.sizeSp * displayScale
+        val lines = layer.text.split('\n')
+        val fontMetrics = textPaint.fontMetrics
+        val lineHeight = (fontMetrics.descent - fontMetrics.ascent) * 1.12f
+        val textWidth = lines.maxOfOrNull { line -> textPaint.measureText(line) } ?: 0f
+        val textHeight = maxOf(lineHeight, lines.size * lineHeight)
+        val centerX = bounds.left + layer.x * bounds.width()
+        val centerY = bounds.top + layer.y * bounds.height()
+        val halfWidth = maxOf(textWidth / 2f, 24f * displayScale)
+        val verticalPadding = 10f * displayScale
+        return RectF(
+            centerX - halfWidth,
+            centerY - textHeight / 2f - verticalPadding,
+            centerX + halfWidth,
+            centerY + textHeight / 2f + verticalPadding
+        )
+    }
+
+    private fun selectLayer(index: Int) {
+        if (selectedIndex == index) return
+        selectedIndex = index
+        onLayerSelectionChanged?.invoke(selectedLayer())
+    }
+
+    private fun clampCenter(value: Float, minimum: Float, maximum: Float, fallback: Float): Float {
+        return if (minimum <= maximum) value.coerceIn(minimum, maximum) else fallback
     }
 
     private fun fitRect(bitmapWidth: Int, bitmapHeight: Int, viewWidth: Float, viewHeight: Float): RectF {
