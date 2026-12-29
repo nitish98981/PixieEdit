@@ -148,6 +148,7 @@
                 android:layout_weight="1"
                 android:contentDescription="Clear freehand drawing strokes"
                 android:text="Clear draw" />
+
         </LinearLayout>
 
         <LinearLayout

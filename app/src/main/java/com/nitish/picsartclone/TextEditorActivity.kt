@@ -170,6 +170,14 @@ class TextEditorActivity : AppCompatActivity() {
             editorCanvas.clearDrawing()
             Toast.makeText(this, "Drawing cleared", Toast.LENGTH_SHORT).show()
         }
+        findViewById<Button>(R.id.btnUndoDrawing).setOnClickListener {
+            val undone = editorCanvas.undoLastDrawingStroke()
+            Toast.makeText(
+                this,
+                if (undone) "Last stroke undone" else "No drawing stroke to undo",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
         findViewById<Button>(R.id.btnEditText).setOnClickListener { editSelectedLayer() }
         textColorButton = findViewById(R.id.btnTextColor)
         textColorButton.setOnClickListener { showTextColorPalette() }
@@ -851,6 +859,20 @@ class EditorCanvasView @JvmOverloads constructor(
         drawStrokes.clear()
         activeStroke = null
         invalidate()
+    }
+
+    fun undoLastDrawingStroke(): Boolean {
+        val stroke = activeStroke
+        if (stroke != null) {
+            drawStrokes.remove(stroke)
+            activeStroke = null
+        } else if (drawStrokes.isNotEmpty()) {
+            drawStrokes.removeAt(drawStrokes.lastIndex)
+        } else {
+            return false
+        }
+        invalidate()
+        return true
     }
 
     private fun normalizedPoint(x: Float, y: Float, bounds: RectF) = DrawPoint(
