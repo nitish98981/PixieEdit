@@ -127,7 +127,7 @@ class FilterActivity : AppCompatActivity() {
         val matrix = buildContrastBrightnessMatrix(contrast, brightness)
         val paint = Paint()
         paint.colorFilter = ColorMatrixColorFilter(matrix)
-        val out = bmp.copy(bmp.config, true)
+        val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
         filteredBitmap = out
         val canvas = android.graphics.Canvas(out)
         canvas.drawBitmap(bmp, 0f, 0f, paint)
@@ -156,7 +156,7 @@ class FilterActivity : AppCompatActivity() {
         )) // grayscale luminance
         val paint = Paint()
         paint.colorFilter = ColorMatrixColorFilter(matrix)
-        val out = bmp.copy(bmp.config, true)
+        val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
         filteredBitmap = out
         val canvas = android.graphics.Canvas(out)
         canvas.drawBitmap(bmp, 0f, 0f, paint)
@@ -181,10 +181,11 @@ class FilterActivity : AppCompatActivity() {
         ))
         val paint = Paint()
         paint.colorFilter = ColorMatrixColorFilter(matrix)
-        filteredBitmap = bmp.copy(bmp.config, true)
-        val canvas = android.graphics.Canvas(filteredBitmap)
+        val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
+        filteredBitmap = out
+        val canvas = android.graphics.Canvas(out)
         canvas.drawBitmap(bmp, 0f, 0f, paint)
-        imageView.setImageBitmap(filteredBitmap)
+        imageView.setImageBitmap(out)
         sbBrightness.progress = 100
         sbContrast.progress = 100
         brightness = 0f
