@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
@@ -25,18 +26,26 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import kotlin.math.roundToInt
 
+enum class CaptionFontStyle(val label: String, val typefaceStyle: Int) {
+    REGULAR("Regular", Typeface.NORMAL),
+    BOLD("Bold", Typeface.BOLD),
+    ITALIC("Italic", Typeface.ITALIC)
+}
+
 data class CaptionLayer(
     var text: String,
     var color: Int = Color.WHITE,
     var sizeSp: Float = 36f,
     var x: Float = 0.5f,
-    var y: Float = 0.5f
+    var y: Float = 0.5f,
+    var fontStyle: CaptionFontStyle = CaptionFontStyle.BOLD
 )
 
 class TextEditorActivity : AppCompatActivity() {
     private lateinit var editorCanvas: EditorCanvasView
     private lateinit var sizeLabel: TextView
     private lateinit var sizeSeekBar: SeekBar
+    private lateinit var fontStyleButton: Button
 
     private val saveImageLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("image/png")
@@ -63,7 +72,9 @@ class TextEditorActivity : AppCompatActivity() {
         sizeSeekBar = findViewById(R.id.sbTextSize)
         sizeSeekBar.max = 68
         sizeSeekBar.progress = 24
-        editorCanvas.onLayerSelectionChanged = ::updateSizeControls
+        fontStyleButton = findViewById(R.id.btnFontStyle)
+        fontStyleButton.setOnClickListener { cycleSelectedFontStyle() }
+        editorCanvas.onLayerSelectionChanged = ::updateLayerControls
         sizeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                 val sizeSp = (progress + 12).toFloat()
@@ -75,19 +86,22 @@ class TextEditorActivity : AppCompatActivity() {
             override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
             override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
         })
-        updateSizeControls(editorCanvas.selectedLayer())
+        updateLayerControls(editorCanvas.selectedLayer())
     }
 
-    private fun updateSizeControls(layer: CaptionLayer?) {
+    private fun updateLayerControls(layer: CaptionLayer?) {
         sizeSeekBar.isEnabled = layer != null
+        fontStyleButton.isEnabled = layer != null
         if (layer == null) {
             sizeLabel.text = "Size: —"
+            fontStyleButton.text = "Font: —"
             return
         }
 
         val progress = (layer.sizeSp.roundToInt() - 12).coerceIn(0, sizeSeekBar.max)
         if (sizeSeekBar.progress != progress) sizeSeekBar.progress = progress
         sizeLabel.text = "Size: ${layer.sizeSp.roundToInt()} sp"
+        fontStyleButton.text = "Font: ${layer.fontStyle.label}"
     }
 
     private fun loadImage(uri: Uri?) {
@@ -175,6 +189,19 @@ class TextEditorActivity : AppCompatActivity() {
         val colors = listOf(Color.WHITE, Color.YELLOW, Color.CYAN, Color.MAGENTA, Color.BLACK)
         val currentIndex = colors.indexOf(layer.color)
         layer.color = colors[(currentIndex + 1) % colors.size]
+        editorCanvas.invalidate()
+    }
+
+    private fun cycleSelectedFontStyle() {
+        val layer = editorCanvas.selectedLayer()
+        if (layer == null) {
+            Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val styles = CaptionFontStyle.values()
+        layer.fontStyle = styles[(layer.fontStyle.ordinal + 1) % styles.size]
+        updateLayerControls(layer)
         editorCanvas.invalidate()
     }
 
@@ -370,6 +397,7 @@ class EditorCanvasView @JvmOverloads constructor(
         )
         layers.forEachIndexed { index, layer ->
             textPaint.color = layer.color
+            textPaint.typeface = Typeface.create("sans-serif", layer.fontStyle.typefaceStyle)
             textPaint.textSize = layer.sizeSp * displayScale
             val lines = layer.text.split('\n')
             val fontMetrics = textPaint.fontMetrics
@@ -407,6 +435,7 @@ class EditorCanvasView @JvmOverloads constructor(
     }
 
     private fun calculateLayerBounds(layer: CaptionLayer, bounds: RectF, displayScale: Float): RectF {
+        textPaint.typeface = Typeface.create("sans-serif", layer.fontStyle.typefaceStyle)
         textPaint.textSize = layer.sizeSp * displayScale
         val lines = layer.text.split('\n')
         val fontMetrics = textPaint.fontMetrics
