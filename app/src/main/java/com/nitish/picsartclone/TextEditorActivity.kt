@@ -38,6 +38,12 @@ enum class CaptionOutlineStyle(val label: String, val color: Int?) {
     WHITE("White", Color.WHITE)
 }
 
+enum class CaptionTextAlignment(val label: String, val paintAlign: Paint.Align) {
+    LEFT("Left", Paint.Align.LEFT),
+    CENTER("Center", Paint.Align.CENTER),
+    RIGHT("Right", Paint.Align.RIGHT)
+}
+
 data class CaptionLayer(
     var text: String,
     var color: Int = Color.WHITE,
@@ -45,7 +51,8 @@ data class CaptionLayer(
     var x: Float = 0.5f,
     var y: Float = 0.5f,
     var fontStyle: CaptionFontStyle = CaptionFontStyle.BOLD,
-    var outlineStyle: CaptionOutlineStyle = CaptionOutlineStyle.NONE
+    var outlineStyle: CaptionOutlineStyle = CaptionOutlineStyle.NONE,
+    var alignment: CaptionTextAlignment = CaptionTextAlignment.CENTER
 )
 
 class TextEditorActivity : AppCompatActivity() {
@@ -54,6 +61,7 @@ class TextEditorActivity : AppCompatActivity() {
     private lateinit var sizeSeekBar: SeekBar
     private lateinit var fontStyleButton: Button
     private lateinit var outlineButton: Button
+    private lateinit var textAlignmentButton: Button
 
     private val saveImageLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("image/png")
@@ -84,6 +92,8 @@ class TextEditorActivity : AppCompatActivity() {
         fontStyleButton.setOnClickListener { cycleSelectedFontStyle() }
         outlineButton = findViewById(R.id.btnTextOutline)
         outlineButton.setOnClickListener { cycleSelectedOutlineStyle() }
+        textAlignmentButton = findViewById(R.id.btnTextAlign)
+        textAlignmentButton.setOnClickListener { cycleSelectedTextAlignment() }
         editorCanvas.onLayerSelectionChanged = ::updateLayerControls
         sizeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -103,10 +113,12 @@ class TextEditorActivity : AppCompatActivity() {
         sizeSeekBar.isEnabled = layer != null
         fontStyleButton.isEnabled = layer != null
         outlineButton.isEnabled = layer != null
+        textAlignmentButton.isEnabled = layer != null
         if (layer == null) {
             sizeLabel.text = "Size: —"
             fontStyleButton.text = "Font: —"
             outlineButton.text = "Outline: —"
+            textAlignmentButton.text = "Align: —"
             return
         }
 
@@ -115,6 +127,7 @@ class TextEditorActivity : AppCompatActivity() {
         sizeLabel.text = "Size: ${layer.sizeSp.roundToInt()} sp"
         fontStyleButton.text = "Font: ${layer.fontStyle.label}"
         outlineButton.text = "Outline: ${layer.outlineStyle.label}"
+        textAlignmentButton.text = "Align: ${layer.alignment.label}"
     }
 
     private fun loadImage(uri: Uri?) {
@@ -231,6 +244,19 @@ class TextEditorActivity : AppCompatActivity() {
         editorCanvas.invalidate()
     }
 
+    private fun cycleSelectedTextAlignment() {
+        val layer = editorCanvas.selectedLayer()
+        if (layer == null) {
+            Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val alignments = CaptionTextAlignment.values()
+        layer.alignment = alignments[(layer.alignment.ordinal + 1) % alignments.size]
+        updateLayerControls(layer)
+        editorCanvas.invalidate()
+    }
+
     private fun deleteSelectedLayer() {
         if (!editorCanvas.deleteSelectedLayer()) {
             Toast.makeText(this, "Select a text layer to delete", Toast.LENGTH_SHORT).show()
@@ -276,6 +302,10 @@ class EditorCanvasView @JvmOverloads constructor(
     private var draggingIndex = -1
     private var dragOffsetX = 0f
     private var dragOffsetY = 0f
+    private var dragLeftOffset = 0f
+    private var dragRightOffset = 0f
+    private var dragTopOffset = 0f
+    private var dragBottomOffset = 0f
 
     var onLayerSelectionChanged: ((CaptionLayer?) -> Unit)? = null
 
@@ -341,8 +371,15 @@ class EditorCanvasView @JvmOverloads constructor(
                 selectLayer(draggingIndex)
                 if (draggingIndex in layerBounds.indices) {
                     val selectedBounds = layerBounds[draggingIndex]
-                    dragOffsetX = event.x - selectedBounds.centerX()
-                    dragOffsetY = event.y - selectedBounds.centerY()
+                    val layer = layers[draggingIndex]
+                    val anchorX = imageBounds.left + layer.x * imageBounds.width()
+                    val anchorY = imageBounds.top + layer.y * imageBounds.height()
+                    dragOffsetX = event.x - anchorX
+                    dragOffsetY = event.y - anchorY
+                    dragLeftOffset = selectedBounds.left - anchorX
+                    dragRightOffset = selectedBounds.right - anchorX
+                    dragTopOffset = selectedBounds.top - anchorY
+                    dragBottomOffset = selectedBounds.bottom - anchorY
                     parent?.requestDisallowInterceptTouchEvent(true)
                 }
                 invalidate()
@@ -352,21 +389,20 @@ class EditorCanvasView @JvmOverloads constructor(
             MotionEvent.ACTION_MOVE -> {
                 if (draggingIndex in layers.indices && imageBounds.width() > 0f && imageBounds.height() > 0f) {
                     val layer = layers[draggingIndex]
-                    val textBounds = layerBounds[draggingIndex]
-                    val centerX = clampCenter(
+                    val anchorX = clampAnchor(
                         event.x - dragOffsetX,
-                        imageBounds.left + textBounds.width() / 2f,
-                        imageBounds.right - textBounds.width() / 2f,
-                        imageBounds.centerX()
+                        imageBounds.left - dragLeftOffset,
+                        imageBounds.right - dragRightOffset,
+                        imageBounds.centerX() - (dragLeftOffset + dragRightOffset) / 2f
                     )
-                    val centerY = clampCenter(
+                    val anchorY = clampAnchor(
                         event.y - dragOffsetY,
-                        imageBounds.top + textBounds.height() / 2f,
-                        imageBounds.bottom - textBounds.height() / 2f,
-                        imageBounds.centerY()
+                        imageBounds.top - dragTopOffset,
+                        imageBounds.bottom - dragBottomOffset,
+                        imageBounds.centerY() - (dragTopOffset + dragBottomOffset) / 2f
                     )
-                    layer.x = ((centerX - imageBounds.left) / imageBounds.width()).coerceIn(0f, 1f)
-                    layer.y = ((centerY - imageBounds.top) / imageBounds.height()).coerceIn(0f, 1f)
+                    layer.x = ((anchorX - imageBounds.left) / imageBounds.width()).coerceIn(0f, 1f)
+                    layer.y = ((anchorY - imageBounds.top) / imageBounds.height()).coerceIn(0f, 1f)
                     invalidate()
                 }
                 return true
@@ -429,11 +465,12 @@ class EditorCanvasView @JvmOverloads constructor(
         layers.forEachIndexed { index, layer ->
             textPaint.color = layer.color
             textPaint.typeface = Typeface.create("sans-serif", layer.fontStyle.typefaceStyle)
+            textPaint.textAlign = layer.alignment.paintAlign
             textPaint.textSize = layer.sizeSp * displayScale
             val lines = layer.text.split('\n')
             val fontMetrics = textPaint.fontMetrics
             val lineHeight = (fontMetrics.descent - fontMetrics.ascent) * 1.12f
-            val centerX = bounds.left + layer.x * bounds.width()
+            val anchorX = bounds.left + layer.x * bounds.width()
             val centerY = bounds.top + layer.y * bounds.height()
             val firstBaseline = centerY - (lines.size - 1) * lineHeight / 2f -
                 (fontMetrics.ascent + fontMetrics.descent) / 2f
@@ -441,15 +478,16 @@ class EditorCanvasView @JvmOverloads constructor(
             layer.outlineStyle.color?.let { outlineColor ->
                 textOutlinePaint.color = outlineColor
                 textOutlinePaint.typeface = textPaint.typeface
+                textOutlinePaint.textAlign = layer.alignment.paintAlign
                 textOutlinePaint.textSize = textPaint.textSize
                 textOutlinePaint.strokeWidth = maxOf(displayScale * 1.5f, textPaint.textSize * 0.045f)
                 lines.forEachIndexed { lineIndex, line ->
-                    canvas.drawText(line, centerX, firstBaseline + lineIndex * lineHeight, textOutlinePaint)
+                    canvas.drawText(line, anchorX, firstBaseline + lineIndex * lineHeight, textOutlinePaint)
                 }
             }
 
             lines.forEachIndexed { lineIndex, line ->
-                canvas.drawText(line, centerX, firstBaseline + lineIndex * lineHeight, textPaint)
+                canvas.drawText(line, anchorX, firstBaseline + lineIndex * lineHeight, textPaint)
             }
 
             val hitBounds = calculateLayerBounds(layer, bounds, displayScale)
@@ -477,20 +515,33 @@ class EditorCanvasView @JvmOverloads constructor(
 
     private fun calculateLayerBounds(layer: CaptionLayer, bounds: RectF, displayScale: Float): RectF {
         textPaint.typeface = Typeface.create("sans-serif", layer.fontStyle.typefaceStyle)
+        textPaint.textAlign = layer.alignment.paintAlign
         textPaint.textSize = layer.sizeSp * displayScale
         val lines = layer.text.split('\n')
         val fontMetrics = textPaint.fontMetrics
         val lineHeight = (fontMetrics.descent - fontMetrics.ascent) * 1.12f
         val textWidth = lines.maxOfOrNull { line -> textPaint.measureText(line) } ?: 0f
         val textHeight = maxOf(lineHeight, lines.size * lineHeight)
-        val centerX = bounds.left + layer.x * bounds.width()
+        val anchorX = bounds.left + layer.x * bounds.width()
         val centerY = bounds.top + layer.y * bounds.height()
-        val halfWidth = maxOf(textWidth / 2f, 24f * displayScale)
+        val horizontalPadding = 10f * displayScale
+        val minimumHalfWidth = 24f * displayScale
         val verticalPadding = 10f * displayScale
+        val horizontalBounds = when (layer.alignment) {
+            CaptionTextAlignment.LEFT -> anchorX - horizontalPadding to
+                anchorX + maxOf(textWidth, minimumHalfWidth * 2f - horizontalPadding) + horizontalPadding
+            CaptionTextAlignment.CENTER -> {
+                val halfWidth = maxOf(textWidth / 2f + horizontalPadding, minimumHalfWidth)
+                anchorX - halfWidth to anchorX + halfWidth
+            }
+            CaptionTextAlignment.RIGHT -> anchorX -
+                maxOf(textWidth, minimumHalfWidth * 2f - horizontalPadding) - horizontalPadding to
+                anchorX + horizontalPadding
+        }
         return RectF(
-            centerX - halfWidth,
+            horizontalBounds.first,
             centerY - textHeight / 2f - verticalPadding,
-            centerX + halfWidth,
+            horizontalBounds.second,
             centerY + textHeight / 2f + verticalPadding
         )
     }
@@ -501,7 +552,7 @@ class EditorCanvasView @JvmOverloads constructor(
         onLayerSelectionChanged?.invoke(selectedLayer())
     }
 
-    private fun clampCenter(value: Float, minimum: Float, maximum: Float, fallback: Float): Float {
+    private fun clampAnchor(value: Float, minimum: Float, maximum: Float, fallback: Float): Float {
         return if (minimum <= maximum) value.coerceIn(minimum, maximum) else fallback
     }
 
