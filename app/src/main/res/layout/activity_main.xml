@@ -18,6 +18,13 @@
         android:layout_marginTop="8dp"
         android:text="Crop &amp; Rotate" />
 
+    <Button
+        android:id="@+id/btnFilters"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Filters" />
+
     <ImageView
         android:id="@+id/imageView"
         android:layout_width="match_parent"

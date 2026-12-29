@@ -37,5 +37,14 @@ class MainActivity : AppCompatActivity() {
                 startActivity(intent)
             }
         }
+
+        val btnFilters = findViewById<Button>(R.id.btnFilters)
+        btnFilters.setOnClickListener {
+            selectedUri?.let { uri ->
+                val intent = Intent(this, FilterActivity::class.java)
+                intent.putExtra(FilterActivity.EXTRA_IMAGE_URI, uri.toString())
+                startActivity(intent)
+            }
+        }
     }
 }

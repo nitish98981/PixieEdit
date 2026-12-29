@@ -22,5 +22,8 @@
         <activity
             android:name=".CropActivity"
             android:exported="false" />
+        <activity
+            android:name=".FilterActivity"
+            android:exported="false" />
     </application>
 </manifest>
