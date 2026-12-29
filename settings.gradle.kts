@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "PicsartClone"
+rootProject.name = "PixieEdit"
 include(":app")
