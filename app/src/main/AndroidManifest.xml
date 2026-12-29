@@ -9,6 +9,7 @@
         android:label="PixieEdit"
         android:icon="@drawable/ic_launcher_foreground"
         android:roundIcon="@drawable/ic_launcher_foreground"
+        android:use32bitAbi="true"
         android:theme="@style/Theme.AppCompat.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
@@ -24,6 +25,9 @@
             android:exported="false" />
         <activity
             android:name=".FilterActivity"
+            android:exported="false" />
+        <activity
+            android:name=".TextEditorActivity"
             android:exported="false" />
     </application>
 </manifest>
