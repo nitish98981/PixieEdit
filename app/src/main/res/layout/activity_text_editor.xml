@@ -151,6 +151,15 @@
                 android:text="Outline" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/btnTextBackground"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="8dp"
+            android:contentDescription="Choose a background for selected text"
+            android:text="Text background" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
