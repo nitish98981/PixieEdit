@@ -122,6 +122,15 @@
         android:layout_marginTop="8dp"
         android:text="Add text to photo" />
 
+    <Button
+        android:id="@+id/btnRemoveBackground"
+        style="@style/PixieButtonSecondary"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="8dp"
+        android:contentDescription="Remove the background from the selected photo"
+        android:text="Remove background" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
