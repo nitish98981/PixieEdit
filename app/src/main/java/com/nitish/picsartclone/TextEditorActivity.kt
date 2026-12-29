@@ -14,17 +14,21 @@ import android.os.Bundle
 import android.text.InputType
 import android.util.AttributeSet
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 enum class CaptionFontStyle(val label: String, val typefaceStyle: Int) {
     REGULAR("Regular", Typeface.NORMAL),
@@ -54,7 +58,8 @@ data class CaptionLayer(
     var y: Float = 0.5f,
     var fontStyle: CaptionFontStyle = CaptionFontStyle.BOLD,
     var outlineStyle: CaptionOutlineStyle = CaptionOutlineStyle.NONE,
-    var alignment: CaptionTextAlignment = CaptionTextAlignment.CENTER
+    var alignment: CaptionTextAlignment = CaptionTextAlignment.CENTER,
+    var rotationDegrees: Float = 0f
 )
 
 class TextEditorActivity : AppCompatActivity() {
@@ -65,6 +70,7 @@ class TextEditorActivity : AppCompatActivity() {
     private lateinit var outlineButton: Button
     private lateinit var textAlignmentButton: Button
     private lateinit var textColorButton: Button
+    private lateinit var rotationButton: Button
 
     private val textColorOptions = listOf(
         CaptionColorOption("White", Color.WHITE),
@@ -111,6 +117,8 @@ class TextEditorActivity : AppCompatActivity() {
         outlineButton.setOnClickListener { cycleSelectedOutlineStyle() }
         textAlignmentButton = findViewById(R.id.btnTextAlign)
         textAlignmentButton.setOnClickListener { cycleSelectedTextAlignment() }
+        rotationButton = findViewById(R.id.btnTextRotate)
+        rotationButton.setOnClickListener { showRotationDialog() }
         editorCanvas.onLayerSelectionChanged = ::updateLayerControls
         sizeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -132,12 +140,14 @@ class TextEditorActivity : AppCompatActivity() {
         outlineButton.isEnabled = layer != null
         textAlignmentButton.isEnabled = layer != null
         textColorButton.isEnabled = layer != null
+        rotationButton.isEnabled = layer != null
         if (layer == null) {
             sizeLabel.text = "Size: —"
             fontStyleButton.text = "Font: —"
             outlineButton.text = "Outline: —"
             textAlignmentButton.text = "Align: —"
             textColorButton.text = "Color: —"
+            rotationButton.text = "Rotate: —"
             return
         }
 
@@ -148,6 +158,7 @@ class TextEditorActivity : AppCompatActivity() {
         outlineButton.text = "Outline: ${layer.outlineStyle.label}"
         textAlignmentButton.text = "Align: ${layer.alignment.label}"
         textColorButton.text = "Color: ${textColorLabel(layer.color)}"
+        rotationButton.text = "Rotate: ${layer.rotationDegrees.roundToInt()}°"
     }
 
     private fun loadImage(uri: Uri?) {
@@ -288,6 +299,83 @@ class TextEditorActivity : AppCompatActivity() {
         editorCanvas.invalidate()
     }
 
+    private fun showRotationDialog() {
+        val layer = editorCanvas.selectedLayer()
+        if (layer == null) {
+            Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val originalRotation = layer.rotationDegrees
+        val angleLabel = TextView(this).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            textSize = 16f
+            text = "Rotation: ${originalRotation.roundToInt()}°"
+        }
+        val angleSeekBar = SeekBar(this).apply {
+            max = 360
+            progress = (originalRotation.roundToInt() + 180).coerceIn(0, max)
+        }
+        angleSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                layer.rotationDegrees = (progress - 180).toFloat()
+                angleLabel.text = "Rotation: ${layer.rotationDegrees.roundToInt()}°"
+                updateLayerControls(layer)
+                editorCanvas.invalidate()
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+        })
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+            addView(angleLabel, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            addView(angleSeekBar, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+
+        fun restoreRotation() {
+            layer.rotationDegrees = originalRotation
+            updateLayerControls(layer)
+            editorCanvas.invalidate()
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Rotate text")
+            .setView(content)
+            .setNegativeButton("Cancel", null)
+            .setNeutralButton("Reset", null)
+            .setPositiveButton("Apply", null)
+            .create()
+        dialog.setOnCancelListener { restoreRotation() }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+                restoreRotation()
+                dialog.dismiss()
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                angleSeekBar.progress = 180
+                layer.rotationDegrees = 0f
+                angleLabel.text = "Rotation: 0°"
+                updateLayerControls(layer)
+                editorCanvas.invalidate()
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
+
     private fun deleteSelectedLayer() {
         if (!editorCanvas.deleteSelectedLayer()) {
             Toast.makeText(this, "Select a text layer to delete", Toast.LENGTH_SHORT).show()
@@ -397,7 +485,7 @@ class EditorCanvasView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 refreshPreviewGeometry()
                 draggingIndex = layerBounds.indices.reversed().firstOrNull {
-                    layerBounds[it].contains(event.x, event.y)
+                    hitTestLayer(it, event.x, event.y)
                 } ?: -1
                 selectLayer(draggingIndex)
                 if (draggingIndex in layerBounds.indices) {
@@ -405,12 +493,13 @@ class EditorCanvasView @JvmOverloads constructor(
                     val layer = layers[draggingIndex]
                     val anchorX = imageBounds.left + layer.x * imageBounds.width()
                     val anchorY = imageBounds.top + layer.y * imageBounds.height()
+                    val rotatedBounds = calculateRotatedBounds(layer, selectedBounds, anchorX, anchorY)
                     dragOffsetX = event.x - anchorX
                     dragOffsetY = event.y - anchorY
-                    dragLeftOffset = selectedBounds.left - anchorX
-                    dragRightOffset = selectedBounds.right - anchorX
-                    dragTopOffset = selectedBounds.top - anchorY
-                    dragBottomOffset = selectedBounds.bottom - anchorY
+                    dragLeftOffset = rotatedBounds.left - anchorX
+                    dragRightOffset = rotatedBounds.right - anchorX
+                    dragTopOffset = rotatedBounds.top - anchorY
+                    dragBottomOffset = rotatedBounds.bottom - anchorY
                     parent?.requestDisallowInterceptTouchEvent(true)
                 }
                 invalidate()
@@ -505,6 +594,9 @@ class EditorCanvasView @JvmOverloads constructor(
             val centerY = bounds.top + layer.y * bounds.height()
             val firstBaseline = centerY - (lines.size - 1) * lineHeight / 2f -
                 (fontMetrics.ascent + fontMetrics.descent) / 2f
+            val hitBounds = calculateLayerBounds(layer, bounds, displayScale)
+            val savedCanvasState = canvas.save()
+            canvas.rotate(layer.rotationDegrees, anchorX, centerY)
 
             layer.outlineStyle.color?.let { outlineColor ->
                 textOutlinePaint.color = outlineColor
@@ -521,11 +613,11 @@ class EditorCanvasView @JvmOverloads constructor(
                 canvas.drawText(line, anchorX, firstBaseline + lineIndex * lineHeight, textPaint)
             }
 
-            val hitBounds = calculateLayerBounds(layer, bounds, displayScale)
             layerBounds.add(hitBounds)
             if (includeSelection && index == selectedIndex) {
                 canvas.drawRoundRect(hitBounds, 8f * displayScale, 8f * displayScale, outlinePaint)
             }
+            canvas.restoreToCount(savedCanvasState)
         }
     }
 
@@ -575,6 +667,54 @@ class EditorCanvasView @JvmOverloads constructor(
             horizontalBounds.second,
             centerY + textHeight / 2f + verticalPadding
         )
+    }
+
+    private fun hitTestLayer(index: Int, x: Float, y: Float): Boolean {
+        val layer = layers[index]
+        val anchorX = imageBounds.left + layer.x * imageBounds.width()
+        val anchorY = imageBounds.top + layer.y * imageBounds.height()
+        val radians = Math.toRadians(layer.rotationDegrees.toDouble())
+        val cosine = cos(radians).toFloat()
+        val sine = sin(radians).toFloat()
+        val deltaX = x - anchorX
+        val deltaY = y - anchorY
+        val localX = anchorX + deltaX * cosine + deltaY * sine
+        val localY = anchorY - deltaX * sine + deltaY * cosine
+        return layerBounds[index].contains(localX, localY)
+    }
+
+    private fun calculateRotatedBounds(
+        layer: CaptionLayer,
+        unrotatedBounds: RectF,
+        anchorX: Float,
+        anchorY: Float
+    ): RectF {
+        if (layer.rotationDegrees % 360f == 0f) return RectF(unrotatedBounds)
+
+        val radians = Math.toRadians(layer.rotationDegrees.toDouble())
+        val cosine = cos(radians).toFloat()
+        val sine = sin(radians).toFloat()
+        val corners = arrayOf(
+            floatArrayOf(unrotatedBounds.left, unrotatedBounds.top),
+            floatArrayOf(unrotatedBounds.right, unrotatedBounds.top),
+            floatArrayOf(unrotatedBounds.right, unrotatedBounds.bottom),
+            floatArrayOf(unrotatedBounds.left, unrotatedBounds.bottom)
+        )
+        var minX = Float.POSITIVE_INFINITY
+        var maxX = Float.NEGATIVE_INFINITY
+        var minY = Float.POSITIVE_INFINITY
+        var maxY = Float.NEGATIVE_INFINITY
+        for (corner in corners) {
+            val deltaX = corner[0] - anchorX
+            val deltaY = corner[1] - anchorY
+            val rotatedX = anchorX + deltaX * cosine - deltaY * sine
+            val rotatedY = anchorY + deltaX * sine + deltaY * cosine
+            minX = minOf(minX, rotatedX)
+            maxX = maxOf(maxX, rotatedX)
+            minY = minOf(minY, rotatedY)
+            maxY = maxOf(maxY, rotatedY)
+        }
+        return RectF(minX, minY, maxX, maxY)
     }
 
     private fun selectLayer(index: Int) {
