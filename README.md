@@ -5,12 +5,26 @@ PixieEdit is an Android photo editor with a simple text design tool.
 ## Features
 
 - Choose a photo from the gallery.
-- Crop to a square and rotate by 90 degrees.
+- Crop to a square, rotate by 90 degrees, and flip horizontally or vertically.
 - Adjust brightness and contrast, or apply black and white and sepia filters.
 - Add, edit, recolor, resize, move, and delete text layers.
 - Style text with color palettes, font styles, outlines, alignment, rotation, backgrounds, and shadows.
+- Add emoji stickers or import image stickers, then move, resize, and rotate them on the canvas.
+- Draw on photos with a 10-color brush and clear the drawing.
 - Remove a photo background with on-device subject segmentation, replace it with another photo, and save either result as a PNG.
-- Save a flattened design as a PNG through Android's file picker.
+- Export cropped photos, filtered photos, and flattened designs as PNG files through Android's file picker.
+
+## Remaining work
+
+Continue in this order:
+
+1. Check the GitHub Actions run for the latest crop flip changes and fix any build error if one appears.
+2. Add undo for the last freehand stroke, then add brush size and an eraser.
+3. Add more useful filter presets with adjustable intensity.
+4. Add crop aspect ratio presets and a freeform crop option.
+5. Improve layer editing with front/back ordering and undo/redo.
+6. Add solid-color background choices and improve background edge cleanup.
+7. Review the editor on different screen sizes and fix layout issues.
 
 ## Build
 
