@@ -9,7 +9,7 @@ PixieEdit is an Android photo editor with a simple text design tool.
 - Adjust brightness and contrast, or apply black and white and sepia filters.
 - Add, edit, recolor, resize, move, and delete text layers.
 - Style text with color palettes, font styles, outlines, alignment, rotation, backgrounds, and shadows.
-- Remove a photo background with on-device subject segmentation and save a transparent PNG.
+- Remove a photo background with on-device subject segmentation, replace it with another photo, and save either result as a PNG.
 - Save a flattened design as a PNG through Android's file picker.
 
 ## Build
