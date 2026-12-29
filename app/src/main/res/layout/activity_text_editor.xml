@@ -127,6 +127,7 @@
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_weight="1"
+                android:contentDescription="Choose the text color"
                 android:text="Color" />
 
             <Button
