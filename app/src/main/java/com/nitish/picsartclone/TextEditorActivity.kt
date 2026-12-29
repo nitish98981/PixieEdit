@@ -32,13 +32,20 @@ enum class CaptionFontStyle(val label: String, val typefaceStyle: Int) {
     ITALIC("Italic", Typeface.ITALIC)
 }
 
+enum class CaptionOutlineStyle(val label: String, val color: Int?) {
+    NONE("None", null),
+    BLACK("Black", Color.BLACK),
+    WHITE("White", Color.WHITE)
+}
+
 data class CaptionLayer(
     var text: String,
     var color: Int = Color.WHITE,
     var sizeSp: Float = 36f,
     var x: Float = 0.5f,
     var y: Float = 0.5f,
-    var fontStyle: CaptionFontStyle = CaptionFontStyle.BOLD
+    var fontStyle: CaptionFontStyle = CaptionFontStyle.BOLD,
+    var outlineStyle: CaptionOutlineStyle = CaptionOutlineStyle.NONE
 )
 
 class TextEditorActivity : AppCompatActivity() {
@@ -46,6 +53,7 @@ class TextEditorActivity : AppCompatActivity() {
     private lateinit var sizeLabel: TextView
     private lateinit var sizeSeekBar: SeekBar
     private lateinit var fontStyleButton: Button
+    private lateinit var outlineButton: Button
 
     private val saveImageLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("image/png")
@@ -74,6 +82,8 @@ class TextEditorActivity : AppCompatActivity() {
         sizeSeekBar.progress = 24
         fontStyleButton = findViewById(R.id.btnFontStyle)
         fontStyleButton.setOnClickListener { cycleSelectedFontStyle() }
+        outlineButton = findViewById(R.id.btnTextOutline)
+        outlineButton.setOnClickListener { cycleSelectedOutlineStyle() }
         editorCanvas.onLayerSelectionChanged = ::updateLayerControls
         sizeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -92,9 +102,11 @@ class TextEditorActivity : AppCompatActivity() {
     private fun updateLayerControls(layer: CaptionLayer?) {
         sizeSeekBar.isEnabled = layer != null
         fontStyleButton.isEnabled = layer != null
+        outlineButton.isEnabled = layer != null
         if (layer == null) {
             sizeLabel.text = "Size: —"
             fontStyleButton.text = "Font: —"
+            outlineButton.text = "Outline: —"
             return
         }
 
@@ -102,6 +114,7 @@ class TextEditorActivity : AppCompatActivity() {
         if (sizeSeekBar.progress != progress) sizeSeekBar.progress = progress
         sizeLabel.text = "Size: ${layer.sizeSp.roundToInt()} sp"
         fontStyleButton.text = "Font: ${layer.fontStyle.label}"
+        outlineButton.text = "Outline: ${layer.outlineStyle.label}"
     }
 
     private fun loadImage(uri: Uri?) {
@@ -205,6 +218,19 @@ class TextEditorActivity : AppCompatActivity() {
         editorCanvas.invalidate()
     }
 
+    private fun cycleSelectedOutlineStyle() {
+        val layer = editorCanvas.selectedLayer()
+        if (layer == null) {
+            Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val styles = CaptionOutlineStyle.values()
+        layer.outlineStyle = styles[(layer.outlineStyle.ordinal + 1) % styles.size]
+        updateLayerControls(layer)
+        editorCanvas.invalidate()
+    }
+
     private fun deleteSelectedLayer() {
         if (!editorCanvas.deleteSelectedLayer()) {
             Toast.makeText(this, "Select a text layer to delete", Toast.LENGTH_SHORT).show()
@@ -258,6 +284,11 @@ class EditorCanvasView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
         setShadowLayer(3f, 1f, 1f, Color.BLACK)
+    }
+    private val textOutlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        style = Paint.Style.STROKE
+        strokeJoin = Paint.Join.ROUND
     }
     private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -406,6 +437,16 @@ class EditorCanvasView @JvmOverloads constructor(
             val centerY = bounds.top + layer.y * bounds.height()
             val firstBaseline = centerY - (lines.size - 1) * lineHeight / 2f -
                 (fontMetrics.ascent + fontMetrics.descent) / 2f
+
+            layer.outlineStyle.color?.let { outlineColor ->
+                textOutlinePaint.color = outlineColor
+                textOutlinePaint.typeface = textPaint.typeface
+                textOutlinePaint.textSize = textPaint.textSize
+                textOutlinePaint.strokeWidth = maxOf(displayScale * 1.5f, textPaint.textSize * 0.045f)
+                lines.forEachIndexed { lineIndex, line ->
+                    canvas.drawText(line, centerX, firstBaseline + lineIndex * lineHeight, textOutlinePaint)
+                }
+            }
 
             lines.forEachIndexed { lineIndex, line ->
                 canvas.drawText(line, centerX, firstBaseline + lineIndex * lineHeight, textPaint)
