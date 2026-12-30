@@ -28,17 +28,20 @@ class FilterActivity : AppCompatActivity() {
     private lateinit var sbIntensity: SeekBar
     private lateinit var sbSaturation: SeekBar
     private lateinit var sbVignette: SeekBar
+    private lateinit var sbBlur: SeekBar
     private lateinit var tvBrightness: TextView
     private lateinit var tvContrast: TextView
     private lateinit var tvIntensity: TextView
     private lateinit var tvSaturation: TextView
     private lateinit var tvVignette: TextView
+    private lateinit var tvBlur: TextView
 
     private var brightness = 0f
     private var contrast = 1f
     private var intensity = 1f
     private var saturation = 1f
     private var vignette = 0f
+    private var blur = 0f
 
     // currently selected preset matrix (null means no preset, only brightness/contrast)
     private var currentPresetMatrix: ColorMatrix? = null
@@ -142,6 +145,20 @@ class FilterActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
         })
 
+        sbBlur = findViewById(R.id.sbBlur)
+        tvBlur = findViewById(R.id.tvBlur)
+        sbBlur.max = 25
+        sbBlur.progress = 0
+        sbBlur.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                blur = progress.toFloat()
+                tvBlur.text = "Blur: $progress%"
+                applyCurrentAdjustments()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
+
         btnBnW.setOnClickListener { applyPreset(buildBnWMatrix()) }
         btnSepia.setOnClickListener { applyPreset(buildSepiaMatrix()) }
         btnWarm.setOnClickListener { applyPreset(buildWarmMatrix()) }
@@ -156,17 +173,20 @@ class FilterActivity : AppCompatActivity() {
             intensity = 1f
             saturation = 1f
             vignette = 0f
+            blur = 0f
             currentPresetMatrix = null
             sbBrightness.progress = 100
             sbContrast.progress = 100
             sbIntensity.progress = 100
             sbSaturation.progress = 100
             sbVignette.progress = 0
+            sbBlur.progress = 0
             tvBrightness.text = "Brightness: 0"
             tvContrast.text = "Contrast: 1.00"
             tvIntensity.text = "Intensity: 100%"
             tvSaturation.text = "Saturation: 1.00"
             tvVignette.text = "Vignette: 0%"
+            tvBlur.text = "Blur: 0%"
             applyCurrentAdjustments()
         }
 
@@ -224,6 +244,20 @@ class FilterActivity : AppCompatActivity() {
                 xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_OVER)
             }
             canvas.drawRect(0f, 0f, filtered.width.toFloat(), filtered.height.toFloat(), vignettePaint)
+        }
+
+        if (blur > 0f) {
+            val blurRadius = blur.coerceIn(0f, 25f)
+            val blurPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                maskFilter = android.graphics.BlurMaskFilter(blurRadius, android.graphics.BlurMaskFilter.Blur.NORMAL)
+            }
+            val blurBitmap = filtered.extractAlpha(blurPaint, null)
+            val blurCanvas = Canvas(filtered)
+            val blurDrawPaint = Paint()
+            blurDrawPaint.color = Color.TRANSPARENT
+            blurDrawPaint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+            blurCanvas.drawPaint(blurDrawPaint)
+            blurCanvas.drawBitmap(blurBitmap, 0f, 0f, paint)
         }
 
         // blend with original based on intensity

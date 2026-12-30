@@ -113,6 +113,27 @@
         android:progressTint="@color/accent_violet"
         android:thumbTint="@color/text_primary" />
 
+    <TextView
+        android:id="@+id/tvBlur"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/text_primary"
+        android:textSize="13sp"
+        android:text="Blur: 0%"
+        android:textStyle="bold" />
+
+    <SeekBar
+        android:id="@+id/sbBlur"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:contentDescription="Blur"
+        android:max="25"
+        android:progress="0"
+        android:progressBackgroundTint="@color/track_muted"
+        android:progressTint="@color/accent_violet"
+        android:thumbTint="@color/text_primary" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
