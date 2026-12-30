@@ -6,39 +6,102 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <ImageView
-        android:id="@+id/cropImageView"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:background="@drawable/bg_canvas_frame"
-        android:contentDescription="Photo preview for cropping and rotation"
-        android:padding="8dp"
-        android:scaleType="fitCenter"
-        android:src="@android:drawable/ic_menu_gallery" />
+        android:minHeight="200dp"
+        android:padding="8dp">
+
+        <ImageView
+            android:id="@+id/cropImageView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Photo preview for cropping and rotation"
+            android:scaleType="fitCenter"
+            android:src="@android:drawable/ic_menu_gallery" />
+
+        <com.nitish.picsartclone.CropOverlayView
+            android:id="@+id/cropOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Interactive crop overlay with aspect ratio presets" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnPresetFree"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:text="Free" />
+
+        <Button
+            android:id="@+id/btnPresetSquare"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="1:1" />
+
+        <Button
+            android:id="@+id/btnPresetFourThree"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="4:3" />
+
+        <Button
+            android:id="@+id/btnPresetThreeFour"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="3:4" />
+
+        <Button
+            android:id="@+id/btnPresetSixteenNine"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="16:9" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/btnRotate"
             style="@style/PixieButtonSecondary"
             android:layout_width="0dp"
-            android:layout_height="52dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
             android:text="Rotate 90°" />
 
         <Button
             android:id="@+id/btnCrop"
-            style="@style/PixieButtonSecondary"
+            style="@style/PixieButtonPrimary"
             android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_weight="1"
+            android:layout_height="48dp"
             android:layout_marginStart="8dp"
-            android:text="Center crop" />
+            android:layout_weight="1.2"
+            android:text="Crop selection" />
     </LinearLayout>
 
     <LinearLayout
