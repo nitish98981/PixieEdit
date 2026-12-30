@@ -15,4 +15,4 @@
 - [x] Layer bring forward/send backward with undo/redo in text editor
 - [x] Stickers and emojis overlay in text editor
 - [x] Frame borders around edited photos
-- [ ] Add blur filter
+- [x] Blur filter with intensity slider
