@@ -56,6 +56,25 @@
         android:progressTint="@color/accent_violet"
         android:thumbTint="@color/text_primary" />
 
+    <TextView
+        android:id="@+id/tvIntensity"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/text_primary"
+        android:textSize="13sp"
+        android:text="Intensity: 100%"
+        android:textStyle="bold" />
+
+    <SeekBar
+        android:id="@+id/sbIntensity"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:contentDescription="Filter intensity"
+        android:progressBackgroundTint="@color/track_muted"
+        android:progressTint="@color/accent_violet"
+        android:thumbTint="@color/text_primary" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -79,6 +98,60 @@
             android:layout_weight="1"
             android:layout_marginStart="8dp"
             android:text="Sepia" />
+
+        <Button
+            android:id="@+id/btnWarm"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="Warm" />
+
+        <Button
+            android:id="@+id/btnCool"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="Cool" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="8dp">
+
+        <Button
+            android:id="@+id/btnVintage"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:contentDescription="Apply vintage filter"
+            android:text="Vintage" />
+
+        <Button
+            android:id="@+id/btnInvert"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:contentDescription="Apply invert filter"
+            android:text="Invert" />
+
+        <Button
+            android:id="@+id/btnTint"
+            style="@style/PixieButtonSecondary"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:contentDescription="Apply tint filter"
+            android:text="Tint" />
 
         <Button
             android:id="@+id/btnReset"

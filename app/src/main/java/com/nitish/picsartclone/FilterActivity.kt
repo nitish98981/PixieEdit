@@ -2,6 +2,7 @@ package com.nitish.picsartclone
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
@@ -23,11 +24,17 @@ class FilterActivity : AppCompatActivity() {
 
     private lateinit var sbBrightness: SeekBar
     private lateinit var sbContrast: SeekBar
+    private lateinit var sbIntensity: SeekBar
     private lateinit var tvBrightness: TextView
     private lateinit var tvContrast: TextView
+    private lateinit var tvIntensity: TextView
 
-    private var brightness = 0f   // -100..100 offset
-    private var contrast = 1f     // 0.0..2.0 scale
+    private var brightness = 0f
+    private var contrast = 1f
+    private var intensity = 1f
+
+    // currently selected preset matrix (null means no preset, only brightness/contrast)
+    private var currentPresetMatrix: ColorMatrix? = null
 
     private val saveImageLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("image/png")
@@ -46,10 +53,17 @@ class FilterActivity : AppCompatActivity() {
         imageView = findViewById(R.id.filterImageView)
         sbBrightness = findViewById(R.id.sbBrightness)
         sbContrast = findViewById(R.id.sbContrast)
+        sbIntensity = findViewById(R.id.sbIntensity)
         tvBrightness = findViewById(R.id.tvBrightness)
         tvContrast = findViewById(R.id.tvContrast)
+        tvIntensity = findViewById(R.id.tvIntensity)
         val btnBnW = findViewById<Button>(R.id.btnBnW)
         val btnSepia = findViewById<Button>(R.id.btnSepia)
+        val btnWarm = findViewById<Button>(R.id.btnWarm)
+        val btnCool = findViewById<Button>(R.id.btnCool)
+        val btnVintage = findViewById<Button>(R.id.btnVintage)
+        val btnInvert = findViewById<Button>(R.id.btnInvert)
+        val btnTint = findViewById<Button>(R.id.btnTint)
         val btnReset = findViewById<Button>(R.id.btnReset)
         val btnApply = findViewById<Button>(R.id.btnApply)
 
@@ -57,48 +71,62 @@ class FilterActivity : AppCompatActivity() {
         val uri = uriString?.let { Uri.parse(it) }
         uri?.let { loadBitmap(it) }
 
-        // Brightness: range -100 .. 100 (progress 0..200, 100 == zero)
         sbBrightness.max = 200
         sbBrightness.progress = 100
         sbBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                 brightness = (progress - 100).toFloat()
                 tvBrightness.text = "Brightness: ${progress - 100}"
-                applyContrastBrightness()
+                applyCurrentAdjustments()
             }
             override fun onStartTrackingTouch(seekBar: SeekBar) {}
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
         })
 
-        // Contrast: range 0.0 .. 2.0 (progress 0..200, 100 == 1.0)
         sbContrast.max = 200
         sbContrast.progress = 100
         sbContrast.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                 contrast = progress / 100f
                 tvContrast.text = "Contrast: %.2f".format(contrast)
-                applyContrastBrightness()
+                applyCurrentAdjustments()
             }
             override fun onStartTrackingTouch(seekBar: SeekBar) {}
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
         })
 
-        btnBnW.setOnClickListener {
-            applyBlackAndWhite()
-        }
+        sbIntensity.max = 100
+        sbIntensity.progress = 100
+        sbIntensity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                intensity = progress / 100f
+                tvIntensity.text = "Intensity: $progress%"
+                applyCurrentAdjustments()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
 
-        btnSepia.setOnClickListener {
-            applySepia()
-        }
+        btnBnW.setOnClickListener { applyPreset(buildBnWMatrix()) }
+        btnSepia.setOnClickListener { applyPreset(buildSepiaMatrix()) }
+        btnWarm.setOnClickListener { applyPreset(buildWarmMatrix()) }
+        btnCool.setOnClickListener { applyPreset(buildCoolMatrix()) }
+        btnVintage.setOnClickListener { applyPreset(buildVintageMatrix()) }
+        btnInvert.setOnClickListener { applyPreset(buildInvertMatrix()) }
+        btnTint.setOnClickListener { applyPreset(buildTintMatrix()) }
 
         btnReset.setOnClickListener {
             brightness = 0f
             contrast = 1f
+            intensity = 1f
+            currentPresetMatrix = null
             sbBrightness.progress = 100
             sbContrast.progress = 100
+            sbIntensity.progress = 100
             tvBrightness.text = "Brightness: 0"
             tvContrast.text = "Contrast: 1.00"
-            applyContrastBrightness()
+            tvIntensity.text = "Intensity: 100%"
+            applyCurrentAdjustments()
         }
 
         btnApply.setOnClickListener {
@@ -125,20 +153,40 @@ class FilterActivity : AppCompatActivity() {
         }
     }
 
-    /** Combine contrast + brightness into one ColorMatrix and draw to filteredBitmap. */
-    private fun applyContrastBrightness() {
+    private fun applyPreset(matrix: ColorMatrix) {
+        currentPresetMatrix = matrix
+        applyCurrentAdjustments()
+    }
+
+    private fun applyCurrentAdjustments() {
         val bmp = currentBitmap ?: return
-        val matrix = buildContrastBrightnessMatrix(contrast, brightness)
+        val baseMatrix = buildContrastBrightnessMatrix(contrast, brightness)
+        val combined = ColorMatrix(baseMatrix)
+        currentPresetMatrix?.let { combined.postConcat(it) }
+
+        val filtered = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
+        val canvas = Canvas(filtered)
         val paint = Paint()
-        paint.colorFilter = ColorMatrixColorFilter(matrix)
-        val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
-        val canvas = android.graphics.Canvas(out)
+        paint.colorFilter = ColorMatrixColorFilter(combined)
         canvas.drawBitmap(bmp, 0f, 0f, paint)
+
+        // blend with original based on intensity
+        val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
+        val blendCanvas = Canvas(out)
+        val origPaint = Paint()
+        blendCanvas.drawBitmap(bmp, 0f, 0f, origPaint)
+        if (intensity < 1f) {
+            val alphaPaint = Paint()
+            alphaPaint.alpha = (intensity * 255).toInt().coerceIn(0, 255)
+            blendCanvas.drawBitmap(filtered, 0f, 0f, alphaPaint)
+        } else {
+            blendCanvas.drawBitmap(filtered, 0f, 0f, Paint())
+        }
+        filtered.recycle()
         showFilteredPreview(out)
     }
 
     private fun buildContrastBrightnessMatrix(contrast: Float, brightness: Float): ColorMatrix {
-        // contrast scales around 0.5 midpoint; brightness is an additive offset (-100..100)
         val c = contrast
         val t = (0.5f - c * 0.5f) + (brightness / 200f)
         return ColorMatrix(floatArrayOf(
@@ -149,51 +197,58 @@ class FilterActivity : AppCompatActivity() {
         ))
     }
 
-    private fun applyBlackAndWhite() {
-        val bmp = currentBitmap ?: return
-        val matrix = ColorMatrix(floatArrayOf(
-            0.2126f, 0.7152f, 0.0722f, 0f, 0f,
-            0.2126f, 0.7152f, 0.0722f, 0f, 0f,
-            0.2126f, 0.7152f, 0.0722f, 0f, 0f,
+    private fun buildBnWMatrix(): ColorMatrix = ColorMatrix(floatArrayOf(
+        0.2126f, 0.7152f, 0.0722f, 0f, 0f,
+        0.2126f, 0.7152f, 0.0722f, 0f, 0f,
+        0.2126f, 0.7152f, 0.0722f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f
+    ))
+
+    private fun buildSepiaMatrix(): ColorMatrix = ColorMatrix(floatArrayOf(
+        0.393f, 0.769f, 0.189f, 0f, 0f,
+        0.349f, 0.686f, 0.168f, 0f, 0f,
+        0.272f, 0.534f, 0.131f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f
+    ))
+
+    private fun buildWarmMatrix(): ColorMatrix = ColorMatrix(floatArrayOf(
+        1.2f, 0f, 0f, 0f, 0f,
+        0f, 1.05f, 0f, 0f, 0f,
+        0f, 0f, 0.9f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f
+    ))
+
+    private fun buildCoolMatrix(): ColorMatrix = ColorMatrix(floatArrayOf(
+        0.9f, 0f, 0f, 0f, 0f,
+        0f, 1.0f, 0f, 0f, 0f,
+        0f, 0f, 1.2f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f
+    ))
+
+    private fun buildVintageMatrix(): ColorMatrix {
+        val m = ColorMatrix(floatArrayOf(
+            0.9f, 0.1f, 0.1f, 0f, 0f,
+            0.1f, 0.85f, 0.1f, 0f, 0f,
+            0.1f, 0.1f, 0.7f, 0f, 0f,
             0f, 0f, 0f, 1f, 0f
-        )) // grayscale luminance
-        val paint = Paint()
-        paint.colorFilter = ColorMatrixColorFilter(matrix)
-        val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
-        val canvas = android.graphics.Canvas(out)
-        canvas.drawBitmap(bmp, 0f, 0f, paint)
-        // reset sliders
-        brightness = 0f
-        contrast = 1f
-        sbBrightness.progress = 100
-        sbContrast.progress = 100
-        tvBrightness.text = "Brightness: 0"
-        tvContrast.text = "Contrast: 1.00"
-        showFilteredPreview(out)
+        ))
+        m.postConcat(ColorMatrix().apply { setSaturation(0.7f) })
+        return m
     }
 
-    private fun applySepia() {
-        val bmp = currentBitmap ?: return
-        val matrix = ColorMatrix(floatArrayOf(
-            0.393f, 0.769f, 0.189f, 0f, 0f,
-            0.349f, 0.686f, 0.168f, 0f, 0f,
-            0.272f, 0.534f, 0.131f, 0f, 0f,
-            0f, 0f, 0f, 1f, 0f,
-            0f, 0f, 0f, 0f, 1f
-        ))
-        val paint = Paint()
-        paint.colorFilter = ColorMatrixColorFilter(matrix)
-        val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
-        val canvas = android.graphics.Canvas(out)
-        canvas.drawBitmap(bmp, 0f, 0f, paint)
-        brightness = 0f
-        contrast = 1f
-        sbBrightness.progress = 100
-        sbContrast.progress = 100
-        tvBrightness.text = "Brightness: 0"
-        tvContrast.text = "Contrast: 1.00"
-        showFilteredPreview(out)
-    }
+    private fun buildInvertMatrix(): ColorMatrix = ColorMatrix(floatArrayOf(
+        -1f, 0f, 0f, 0f, 255f,
+        0f, -1f, 0f, 0f, 255f,
+        0f, 0f, -1f, 0f, 255f,
+        0f, 0f, 0f, 1f, 0f
+    ))
+
+    private fun buildTintMatrix(): ColorMatrix = ColorMatrix(floatArrayOf(
+        1f, 0f, 0f, 0f, 30f,
+        0f, 1f, 0f, 0f, 0f,
+        0f, 0f, 1f, 0f, -20f,
+        0f, 0f, 0f, 1f, 0f
+    ))
 
     private fun showFilteredPreview(bitmap: Bitmap) {
         val previous = filteredBitmap
