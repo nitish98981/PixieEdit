@@ -228,6 +228,14 @@ class TextEditorActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnSaveDesign).setOnClickListener {
             saveImageLauncher.launch("pixieedit-design.png")
         }
+        val frameColorButton = findViewById<Button>(R.id.btnFrameColor)
+        frameColorButton.setOnClickListener { showFrameColorPicker(frameColorButton) }
+        findViewById<Button>(R.id.btnFrameWidth).setOnClickListener {
+            val current = editorCanvas.frameWidthDp
+            editorCanvas.frameWidthDp = if (current >= 24f) 0f else current + 4f
+            frameColorButton.text = if (editorCanvas.frameWidthDp <= 0f) "Frame color" else "Frame: ${editorCanvas.frameWidthDp.toInt()}dp"
+            editorCanvas.invalidate()
+        }
 
         sizeSeekBar = findViewById(R.id.sbTextSize)
         sizeSeekBar.max = 68
@@ -640,6 +648,22 @@ class TextEditorActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private fun showFrameColorPicker(button: Button) {
+        val colors = intArrayOf(
+            Color.TRANSPARENT, Color.BLACK, Color.WHITE, Color.RED, Color.YELLOW,
+            Color.GREEN, Color.CYAN, Color.BLUE, Color.rgb(124, 58, 237), Color.rgb(233, 30, 99)
+        )
+        val labels = arrayOf("No frame", "Black", "White", "Red", "Yellow", "Green", "Cyan", "Blue", "Violet", "Pink")
+        AlertDialog.Builder(this)
+            .setTitle("Frame border color")
+            .setItems(labels) { _, which ->
+                editorCanvas.frameColor = colors[which]
+                editorCanvas.invalidate()
+                button.text = if (colors[which] == Color.TRANSPARENT) "Frame color" else "Frame: ${labels[which]}"
+            }
+            .show()
+    }
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
 
     private fun cycleSelectedBackgroundStyle() {
@@ -724,6 +748,8 @@ class EditorCanvasView @JvmOverloads constructor(
     var isEraserMode: Boolean = false
     var brushColor: Int = Color.WHITE
     var brushSize: Float = 5f
+    var frameColor: Int = Color.TRANSPARENT
+    var frameWidthDp: Float = 0f
     private var selectedIndex = -1
     private var draggingIndex = -1
     private var dragOffsetX = 0f
@@ -849,6 +875,7 @@ class EditorCanvasView @JvmOverloads constructor(
         imageBounds = fitRect(bitmap.width, bitmap.height, width.toFloat(), height.toFloat())
         canvas.drawColor(Color.rgb(24, 24, 28))
         canvas.drawBitmap(bitmap, null, imageBounds, imagePaint)
+        drawFrame(canvas, imageBounds)
         drawFreehand(canvas, imageBounds)
         drawLayers(canvas, imageBounds, includeSelection = true)
     }
@@ -1020,6 +1047,16 @@ class EditorCanvasView @JvmOverloads constructor(
         brush.xfermode = null
     }
 
+    private fun drawFrame(canvas: Canvas, bounds: RectF, scale: Float = 1f) {
+        if (frameColor == Color.TRANSPARENT || frameWidthDp <= 0f) return
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = frameColor
+            style = Paint.Style.STROKE
+            strokeWidth = frameWidthDp * scale * resources.displayMetrics.density
+        }
+        canvas.drawRect(bounds, paint)
+    }
+
     override fun performClick(): Boolean {
         super.performClick()
         return true
@@ -1030,12 +1067,13 @@ class EditorCanvasView @JvmOverloads constructor(
         val result = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
         canvas.drawBitmap(bitmap, 0f, 0f, imagePaint)
-        val outputBounds = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
         val previewBounds = if (width > 0 && height > 0) {
             fitRect(bitmap.width, bitmap.height, width.toFloat(), height.toFloat())
         } else {
             imageBounds
         }
+        val outputBounds = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
+        drawFrame(canvas, outputBounds, bitmap.width.toFloat() / previewBounds.width().coerceAtLeast(1f))
         val spToPreviewPx = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_SP,
             1f,
