@@ -121,6 +121,52 @@
             android:orientation="horizontal">
 
             <Button
+                android:id="@+id/btnBringForward"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:contentDescription="Move selected layer one step forward"
+                android:text="Bring forward" />
+
+            <Button
+                android:id="@+id/btnSendBackward"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:contentDescription="Move selected layer one step backward"
+                android:text="Send backward" />
+
+            <Button
+                android:id="@+id/btnUndoLayer"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:contentDescription="Undo the last layer change"
+                android:text="Undo layer" />
+
+            <Button
+                android:id="@+id/btnRedoLayer"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:contentDescription="Redo the last undone layer change"
+                android:text="Redo layer" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:orientation="horizontal">
+
+            <Button
                 android:id="@+id/btnDrawMode"
                 style="@style/PixieButtonPrimary"
                 android:layout_width="0dp"

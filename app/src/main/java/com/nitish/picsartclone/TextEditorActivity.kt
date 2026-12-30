@@ -90,6 +90,8 @@ data class CaptionLayer(
     var stickerBitmap: Bitmap? = null
 )
 
+data class EditorState(val layers: List<CaptionLayer>, val selectedIndex: Int)
+
 class TextEditorActivity : AppCompatActivity() {
     private lateinit var editorCanvas: EditorCanvasView
     private var isEraserMode = false
@@ -206,6 +208,16 @@ class TextEditorActivity : AppCompatActivity() {
         textColorButton = findViewById(R.id.btnTextColor)
         textColorButton.setOnClickListener { showTextColorPalette() }
         findViewById<Button>(R.id.btnDeleteText).setOnClickListener { deleteSelectedLayer() }
+        findViewById<Button>(R.id.btnBringForward).setOnClickListener { editorCanvas.bringSelectedLayerForward() }
+        findViewById<Button>(R.id.btnSendBackward).setOnClickListener { editorCanvas.sendSelectedLayerBackward() }
+        findViewById<Button>(R.id.btnUndoLayer).setOnClickListener {
+            if (!editorCanvas.undoLayer()) Toast.makeText(this, "Nothing to undo", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(this, "Layer change undone", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<Button>(R.id.btnRedoLayer).setOnClickListener {
+            if (!editorCanvas.redoLayer()) Toast.makeText(this, "Nothing to redo", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(this, "Layer change redone", Toast.LENGTH_SHORT).show()
+        }
         findViewById<Button>(R.id.btnSaveDesign).setOnClickListener {
             saveImageLauncher.launch("pixieedit-design.png")
         }
@@ -348,7 +360,7 @@ class TextEditorActivity : AppCompatActivity() {
                 if (isNewLayer) {
                     editorCanvas.addLayer(CaptionLayer(text))
                 } else {
-                    editorCanvas.selectedLayer()?.text = text
+                    editorCanvas.selectedLayer()?.let { l -> editorCanvas.pushUndoState() ; l.text = text }
                     editorCanvas.invalidate()
                 }
                 dialog.dismiss()
@@ -504,6 +516,7 @@ class TextEditorActivity : AppCompatActivity() {
         textColorOptions.firstOrNull { it.color == color }?.label ?: "Custom"
 
     private fun cycleSelectedFontStyle() {
+        editorCanvas.pushUndoState()
         val layer = editorCanvas.selectedLayer()
         if (layer == null) {
             Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
@@ -517,6 +530,7 @@ class TextEditorActivity : AppCompatActivity() {
     }
 
     private fun cycleSelectedOutlineStyle() {
+        editorCanvas.pushUndoState()
         val layer = editorCanvas.selectedLayer()
         if (layer == null) {
             Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
@@ -530,6 +544,7 @@ class TextEditorActivity : AppCompatActivity() {
     }
 
     private fun cycleSelectedTextAlignment() {
+        editorCanvas.pushUndoState()
         val layer = editorCanvas.selectedLayer()
         if (layer == null) {
             Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
@@ -543,6 +558,7 @@ class TextEditorActivity : AppCompatActivity() {
     }
 
     private fun showRotationDialog() {
+        editorCanvas.pushUndoState()
         val layer = editorCanvas.selectedLayer()
         if (layer == null) {
             Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
@@ -620,6 +636,7 @@ class TextEditorActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
 
     private fun cycleSelectedBackgroundStyle() {
+        editorCanvas.pushUndoState()
         val layer = editorCanvas.selectedLayer()
         if (layer == null) {
             Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
@@ -633,6 +650,7 @@ class TextEditorActivity : AppCompatActivity() {
     }
 
     private fun cycleSelectedShadowStyle() {
+        editorCanvas.pushUndoState()
         val layer = editorCanvas.selectedLayer()
         if (layer == null) {
             Toast.makeText(this, "Add or select a text layer first", Toast.LENGTH_SHORT).show()
@@ -690,6 +708,8 @@ class EditorCanvasView @JvmOverloads constructor(
     private var image: Bitmap? = null
     private val layers = mutableListOf<CaptionLayer>()
     private val layerBounds = mutableListOf<RectF>()
+    private val undoStack = mutableListOf<EditorState>()
+    private val redoStack = mutableListOf<EditorState>()
     private var imageBounds = RectF()
     private val drawStrokes = mutableListOf<DrawStroke>()
     private var activeStroke: DrawStroke? = null
@@ -731,6 +751,7 @@ class EditorCanvasView @JvmOverloads constructor(
     }
 
     fun addLayer(layer: CaptionLayer) {
+        pushUndo()
         layers.add(layer)
         selectLayer(layers.lastIndex)
         invalidate()
@@ -740,6 +761,7 @@ class EditorCanvasView @JvmOverloads constructor(
 
     fun deleteSelectedLayer(): Boolean {
         if (selectedIndex !in layers.indices) return false
+        pushUndo()
         layers.removeAt(selectedIndex).stickerBitmap?.let { sticker ->
             if (!sticker.isRecycled) sticker.recycle()
         }
@@ -751,6 +773,57 @@ class EditorCanvasView @JvmOverloads constructor(
         }
         invalidate()
         return true
+    }
+
+    fun bringSelectedLayerForward() {
+        if (selectedIndex !in layers.indices || selectedIndex == layers.lastIndex) return
+        pushUndo()
+        val layer = layers.removeAt(selectedIndex)
+        layers.add(selectedIndex + 1, layer)
+        selectedIndex += 1
+        onLayerSelectionChanged?.invoke(selectedLayer())
+        invalidate()
+    }
+
+    fun sendSelectedLayerBackward() {
+        if (selectedIndex !in layers.indices || selectedIndex == 0) return
+        pushUndo()
+        val layer = layers.removeAt(selectedIndex)
+        layers.add(selectedIndex - 1, layer)
+        selectedIndex -= 1
+        onLayerSelectionChanged?.invoke(selectedLayer())
+        invalidate()
+    }
+
+    fun undoLayer(): Boolean {
+        if (undoStack.isEmpty()) return false
+        redoStack.add(snapshot())
+        restore(undoStack.removeAt(undoStack.lastIndex))
+        return true
+    }
+
+    fun redoLayer(): Boolean {
+        if (redoStack.isEmpty()) return false
+        undoStack.add(snapshot())
+        restore(redoStack.removeAt(redoStack.lastIndex))
+        return true
+    }
+
+    private fun pushUndo() {
+        undoStack.add(snapshot())
+        redoStack.clear()
+        if (undoStack.size > 50) undoStack.removeAt(0)
+    }
+
+    fun pushUndoState() = pushUndo()
+    private fun snapshot() = EditorState(layers.map { it.copy() }, selectedIndex)
+
+    private fun restore(state: EditorState) {
+        layers.clear()
+        layers.addAll(state.layers.map { it.copy() })
+        selectedIndex = state.selectedIndex.coerceIn(-1, layers.lastIndex)
+        onLayerSelectionChanged?.invoke(selectedLayer())
+        invalidate()
     }
 
     fun releaseBitmaps() {
