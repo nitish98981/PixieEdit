@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
+import android.graphics.Color
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.net.Uri
@@ -25,13 +26,19 @@ class FilterActivity : AppCompatActivity() {
     private lateinit var sbBrightness: SeekBar
     private lateinit var sbContrast: SeekBar
     private lateinit var sbIntensity: SeekBar
+    private lateinit var sbSaturation: SeekBar
+    private lateinit var sbVignette: SeekBar
     private lateinit var tvBrightness: TextView
     private lateinit var tvContrast: TextView
     private lateinit var tvIntensity: TextView
+    private lateinit var tvSaturation: TextView
+    private lateinit var tvVignette: TextView
 
     private var brightness = 0f
     private var contrast = 1f
     private var intensity = 1f
+    private var saturation = 1f
+    private var vignette = 0f
 
     // currently selected preset matrix (null means no preset, only brightness/contrast)
     private var currentPresetMatrix: ColorMatrix? = null
@@ -54,9 +61,13 @@ class FilterActivity : AppCompatActivity() {
         sbBrightness = findViewById(R.id.sbBrightness)
         sbContrast = findViewById(R.id.sbContrast)
         sbIntensity = findViewById(R.id.sbIntensity)
+        sbSaturation = findViewById(R.id.sbSaturation)
+        sbVignette = findViewById(R.id.sbVignette)
         tvBrightness = findViewById(R.id.tvBrightness)
         tvContrast = findViewById(R.id.tvContrast)
         tvIntensity = findViewById(R.id.tvIntensity)
+        tvSaturation = findViewById(R.id.tvSaturation)
+        tvVignette = findViewById(R.id.tvVignette)
         val btnBnW = findViewById<Button>(R.id.btnBnW)
         val btnSepia = findViewById<Button>(R.id.btnSepia)
         val btnWarm = findViewById<Button>(R.id.btnWarm)
@@ -107,6 +118,30 @@ class FilterActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
         })
 
+        sbSaturation.max = 200
+        sbSaturation.progress = 100
+        sbSaturation.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                saturation = progress / 100f
+                tvSaturation.text = "Saturation: %.2f".format(saturation)
+                applyCurrentAdjustments()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
+
+        sbVignette.max = 100
+        sbVignette.progress = 0
+        sbVignette.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                vignette = progress / 100f
+                tvVignette.text = "Vignette: $progress%"
+                applyCurrentAdjustments()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
+
         btnBnW.setOnClickListener { applyPreset(buildBnWMatrix()) }
         btnSepia.setOnClickListener { applyPreset(buildSepiaMatrix()) }
         btnWarm.setOnClickListener { applyPreset(buildWarmMatrix()) }
@@ -119,13 +154,19 @@ class FilterActivity : AppCompatActivity() {
             brightness = 0f
             contrast = 1f
             intensity = 1f
+            saturation = 1f
+            vignette = 0f
             currentPresetMatrix = null
             sbBrightness.progress = 100
             sbContrast.progress = 100
             sbIntensity.progress = 100
+            sbSaturation.progress = 100
+            sbVignette.progress = 0
             tvBrightness.text = "Brightness: 0"
             tvContrast.text = "Contrast: 1.00"
             tvIntensity.text = "Intensity: 100%"
+            tvSaturation.text = "Saturation: 1.00"
+            tvVignette.text = "Vignette: 0%"
             applyCurrentAdjustments()
         }
 
@@ -162,6 +203,7 @@ class FilterActivity : AppCompatActivity() {
         val bmp = currentBitmap ?: return
         val baseMatrix = buildContrastBrightnessMatrix(contrast, brightness)
         val combined = ColorMatrix(baseMatrix)
+        combined.postConcat(ColorMatrix().apply { setSaturation(saturation) })
         currentPresetMatrix?.let { combined.postConcat(it) }
 
         val filtered = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
@@ -169,6 +211,20 @@ class FilterActivity : AppCompatActivity() {
         val paint = Paint()
         paint.colorFilter = ColorMatrixColorFilter(combined)
         canvas.drawBitmap(bmp, 0f, 0f, paint)
+
+        if (vignette > 0f) {
+            val vignettePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = android.graphics.RadialGradient(
+                    filtered.width / 2f, filtered.height / 2f,
+                    maxOf(filtered.width, filtered.height) * 0.7f,
+                    intArrayOf(Color.TRANSPARENT, Color.argb((vignette * 220).toInt(), 0, 0, 0)),
+                    floatArrayOf(0.45f, 1f),
+                    android.graphics.Shader.TileMode.CLAMP
+                )
+                xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_OVER)
+            }
+            canvas.drawRect(0f, 0f, filtered.width.toFloat(), filtered.height.toFloat(), vignettePaint)
+        }
 
         // blend with original based on intensity
         val out = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
