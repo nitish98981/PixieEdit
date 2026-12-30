@@ -2,6 +2,7 @@ package com.nitish.picsartclone
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.Color
@@ -28,17 +29,20 @@ class FilterActivity : AppCompatActivity() {
     private lateinit var sbIntensity: SeekBar
     private lateinit var sbSaturation: SeekBar
     private lateinit var sbVignette: SeekBar
+    private lateinit var sbBlur: SeekBar
     private lateinit var tvBrightness: TextView
     private lateinit var tvContrast: TextView
     private lateinit var tvIntensity: TextView
     private lateinit var tvSaturation: TextView
     private lateinit var tvVignette: TextView
+    private lateinit var tvBlur: TextView
 
     private var brightness = 0f
     private var contrast = 1f
     private var intensity = 1f
     private var saturation = 1f
     private var vignette = 0f
+    private var blurRadius = 0f
 
     // currently selected preset matrix (null means no preset, only brightness/contrast)
     private var currentPresetMatrix: ColorMatrix? = null
@@ -63,11 +67,13 @@ class FilterActivity : AppCompatActivity() {
         sbIntensity = findViewById(R.id.sbIntensity)
         sbSaturation = findViewById(R.id.sbSaturation)
         sbVignette = findViewById(R.id.sbVignette)
+        sbBlur = findViewById(R.id.sbBlur)
         tvBrightness = findViewById(R.id.tvBrightness)
         tvContrast = findViewById(R.id.tvContrast)
         tvIntensity = findViewById(R.id.tvIntensity)
         tvSaturation = findViewById(R.id.tvSaturation)
         tvVignette = findViewById(R.id.tvVignette)
+        tvBlur = findViewById(R.id.tvBlur)
         val btnBnW = findViewById<Button>(R.id.btnBnW)
         val btnSepia = findViewById<Button>(R.id.btnSepia)
         val btnWarm = findViewById<Button>(R.id.btnWarm)
@@ -142,6 +148,18 @@ class FilterActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar) {}
         })
 
+        sbBlur.max = 16
+        sbBlur.progress = 0
+        sbBlur.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                blurRadius = progress.toFloat()
+                tvBlur.text = "Blur: $progress"
+                applyCurrentAdjustments()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
+
         btnBnW.setOnClickListener { applyPreset(buildBnWMatrix()) }
         btnSepia.setOnClickListener { applyPreset(buildSepiaMatrix()) }
         btnWarm.setOnClickListener { applyPreset(buildWarmMatrix()) }
@@ -156,17 +174,20 @@ class FilterActivity : AppCompatActivity() {
             intensity = 1f
             saturation = 1f
             vignette = 0f
+            blurRadius = 0f
             currentPresetMatrix = null
             sbBrightness.progress = 100
             sbContrast.progress = 100
             sbIntensity.progress = 100
             sbSaturation.progress = 100
             sbVignette.progress = 0
+            sbBlur.progress = 0
             tvBrightness.text = "Brightness: 0"
             tvContrast.text = "Contrast: 1.00"
             tvIntensity.text = "Intensity: 100%"
             tvSaturation.text = "Saturation: 1.00"
             tvVignette.text = "Vignette: 0%"
+            tvBlur.text = "Blur: 0"
             applyCurrentAdjustments()
         }
 
@@ -206,7 +227,7 @@ class FilterActivity : AppCompatActivity() {
         combined.postConcat(ColorMatrix().apply { setSaturation(saturation) })
         currentPresetMatrix?.let { combined.postConcat(it) }
 
-        val filtered = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
+        var filtered = bmp.copy(Bitmap.Config.ARGB_8888, true) ?: return
         val canvas = Canvas(filtered)
         val paint = Paint()
         paint.colorFilter = ColorMatrixColorFilter(combined)
@@ -224,6 +245,17 @@ class FilterActivity : AppCompatActivity() {
                 xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_OVER)
             }
             canvas.drawRect(0f, 0f, filtered.width.toFloat(), filtered.height.toFloat(), vignettePaint)
+        }
+
+        if (blurRadius > 0f) {
+            val blurPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                maskFilter = BlurMaskFilter(blurRadius * 2f, BlurMaskFilter.Blur.NORMAL)
+            }
+            val blurred = Bitmap.createBitmap(filtered.width, filtered.height, Bitmap.Config.ARGB_8888)
+            val blurCanvas = Canvas(blurred)
+            blurCanvas.drawBitmap(filtered, 0f, 0f, blurPaint)
+            filtered.recycle()
+            filtered = blurred
         }
 
         // blend with original based on intensity
