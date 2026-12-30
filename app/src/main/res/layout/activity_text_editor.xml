@@ -149,6 +149,16 @@
                 android:contentDescription="Clear freehand drawing strokes"
                 android:text="Clear draw" />
 
+            <Button
+                android:id="@+id/btnUndoDrawing"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:contentDescription="Undo last drawing stroke"
+                android:text="Undo draw" />
+
         </LinearLayout>
 
         <LinearLayout
