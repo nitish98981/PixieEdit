@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.BlurMaskFilter
 import android.graphics.Paint
 import android.graphics.Rect
 import android.net.Uri
@@ -14,6 +15,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.ProgressBar
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,10 +34,15 @@ class BackgroundRemovalActivity : AppCompatActivity() {
     private lateinit var retryButton: Button
     private lateinit var saveButton: Button
     private lateinit var replaceBackgroundButton: Button
+    private lateinit var tvEdgeLabel: TextView
+    private lateinit var sbEdgeCleanup: SeekBar
 
     private var imageUri: Uri? = null
     private var foregroundBitmap: Bitmap? = null
     private var compositeBitmap: Bitmap? = null
+    private var backgroundBitmap: Bitmap? = null
+    private var solidBackgroundColor: Int? = null
+    private var edgeCleanup = 0f
     private var segmenter: SubjectSegmenter? = null
 
     private val backgroundPicker = registerForActivityResult(
@@ -60,6 +67,29 @@ class BackgroundRemovalActivity : AppCompatActivity() {
         retryButton = findViewById(R.id.btnRetryRemoval)
         saveButton = findViewById(R.id.btnSaveCutout)
         replaceBackgroundButton = findViewById(R.id.btnReplaceBackground)
+        tvEdgeLabel = findViewById(R.id.tvEdgeLabel)
+        sbEdgeCleanup = findViewById(R.id.sbEdgeCleanup)
+
+        findViewById<Button>(R.id.btnBgColorBlack).setOnClickListener {
+            applySolidBackground(Color.BLACK)
+        }
+        findViewById<Button>(R.id.btnBgColorWhite).setOnClickListener {
+            applySolidBackground(Color.WHITE)
+        }
+        findViewById<Button>(R.id.btnBgColorViolet).setOnClickListener {
+            applySolidBackground(Color.rgb(124, 58, 237))
+        }
+        sbEdgeCleanup.max = 12
+        sbEdgeCleanup.progress = 0
+        sbEdgeCleanup.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                edgeCleanup = progress.toFloat()
+                tvEdgeLabel.text = "Edge cleanup: $progress"
+                refreshComposite()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+        })
 
         retryButton.setOnClickListener { removeBackground() }
         replaceBackgroundButton.setOnClickListener { toggleBackgroundMode() }
@@ -90,6 +120,9 @@ class BackgroundRemovalActivity : AppCompatActivity() {
         preview.setImageDrawable(null)
         foregroundBitmap = null
         compositeBitmap = null
+        solidBackgroundColor = null
+        backgroundBitmap?.let { if (!it.isRecycled) it.recycle() }
+        backgroundBitmap = null
         if (oldForeground != null && !oldForeground.isRecycled) oldForeground.recycle()
         if (oldComposite != null && oldComposite !== oldForeground && !oldComposite.isRecycled) {
             oldComposite.recycle()
@@ -164,6 +197,9 @@ class BackgroundRemovalActivity : AppCompatActivity() {
 
         preview.setImageBitmap(foreground)
         compositeBitmap = null
+        solidBackgroundColor = null
+        backgroundBitmap?.let { if (!it.isRecycled) it.recycle() }
+        backgroundBitmap = null
         if (!composite.isRecycled) composite.recycle()
         replaceBackgroundButton.text = "Add background"
         status.text = "Showing the transparent cutout."
@@ -180,14 +216,15 @@ class BackgroundRemovalActivity : AppCompatActivity() {
             val background = decodeCenterCroppedBackground(uri, foreground.width, foreground.height)
                 ?: throw IOException("Could not decode the selected image")
             decodedBackground = background
-            val replacement = createComposite(foreground, background)
-
-            val previousComposite = compositeBitmap
-            compositeBitmap = replacement
-            preview.setImageBitmap(replacement)
-            if (previousComposite != null && previousComposite !== foreground && !previousComposite.isRecycled) {
-                previousComposite.recycle()
+            solidBackgroundColor = null
+            val previousBackground = backgroundBitmap
+            backgroundBitmap = background
+            decodedBackground = null
+            if (previousBackground != null && previousBackground !== background && !previousBackground.isRecycled) {
+                previousBackground.recycle()
             }
+            val replacement = createComposite(foreground, background)
+            showComposite(replacement)
             status.text = "Background replaced. Save the composite or switch back to transparency."
             replaceBackgroundButton.text = "Use transparent background"
             replaceBackgroundButton.isEnabled = true
@@ -261,8 +298,55 @@ class BackgroundRemovalActivity : AppCompatActivity() {
         val result = Bitmap.createBitmap(foreground.width, foreground.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
         canvas.drawBitmap(background, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-        canvas.drawBitmap(foreground, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        val foregroundPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        if (edgeCleanup > 0f) {
+            foregroundPaint.maskFilter = BlurMaskFilter(edgeCleanup * 2f, BlurMaskFilter.Blur.NORMAL)
+        }
+        canvas.drawBitmap(foreground, 0f, 0f, foregroundPaint)
         return result
+    }
+
+    private fun showComposite(replacement: Bitmap) {
+        val previousComposite = compositeBitmap
+        compositeBitmap = replacement
+        preview.setImageBitmap(replacement)
+        if (previousComposite != null && previousComposite !== replacement &&
+            previousComposite !== foregroundBitmap && !previousComposite.isRecycled
+        ) {
+            previousComposite.recycle()
+        }
+    }
+
+    private fun applySolidBackground(color: Int) {
+        val foreground = foregroundBitmap ?: run {
+            Toast.makeText(this, "Remove the background first", Toast.LENGTH_SHORT).show()
+            return
+        }
+        solidBackgroundColor = color
+        backgroundBitmap?.let { if (!it.isRecycled) it.recycle() }
+        backgroundBitmap = null
+        val background = Bitmap.createBitmap(foreground.width, foreground.height, Bitmap.Config.ARGB_8888)
+        background.eraseColor(color)
+        showComposite(createComposite(foreground, background))
+        background.recycle()
+        status.text = "Solid background applied. Save the composite or switch back to transparency."
+        replaceBackgroundButton.text = "Use transparent background"
+        replaceBackgroundButton.isEnabled = true
+    }
+
+    private fun refreshComposite() {
+        val foreground = foregroundBitmap ?: return
+        val solid = solidBackgroundColor
+        if (solid != null) {
+            val background = Bitmap.createBitmap(foreground.width, foreground.height, Bitmap.Config.ARGB_8888)
+            background.eraseColor(solid)
+            showComposite(createComposite(foreground, background))
+            background.recycle()
+            return
+        }
+        val background = backgroundBitmap ?: return
+        if (background.isRecycled) return
+        showComposite(createComposite(foreground, background))
     }
 
     private fun saveCutout(uri: Uri) {
@@ -291,10 +375,13 @@ class BackgroundRemovalActivity : AppCompatActivity() {
         segmenter = null
         val foreground = foregroundBitmap
         val composite = compositeBitmap
+        val background = backgroundBitmap
         foregroundBitmap = null
         compositeBitmap = null
+        backgroundBitmap = null
         if (foreground != null && !foreground.isRecycled) foreground.recycle()
         if (composite != null && composite !== foreground && !composite.isRecycled) composite.recycle()
+        if (background != null && !background.isRecycled) background.recycle()
         super.onDestroy()
     }
 
