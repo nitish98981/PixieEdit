@@ -72,8 +72,8 @@ enum class CaptionShadowStyle(
 
 private data class CaptionColorOption(val label: String, val color: Int)
 private data class StickerOption(val label: String, val emoji: String)
-private data class DrawPoint(val x: Float, val y: Float)
-private data class DrawStroke(val color: Int, val points: MutableList<DrawPoint>)
+    private data class DrawPoint(val x: Float, val y: Float)
+    private data class DrawStroke(val color: Int, val width: Float, val isEraser: Boolean, val points: MutableList<DrawPoint>)
 
 data class CaptionLayer(
     var text: String,
@@ -92,6 +92,10 @@ data class CaptionLayer(
 
 class TextEditorActivity : AppCompatActivity() {
     private lateinit var editorCanvas: EditorCanvasView
+    private var isEraserMode = false
+    private var brushSize = 5f
+    private lateinit var brushSizeSeekBar: SeekBar
+    private lateinit var toggleEraserButton: Button
     private lateinit var sizeLabel: TextView
     private lateinit var sizeSeekBar: SeekBar
     private lateinit var fontStyleButton: Button
@@ -151,6 +155,8 @@ class TextEditorActivity : AppCompatActivity() {
 
         editorCanvas = findViewById(R.id.editorCanvas)
         sizeLabel = findViewById(R.id.tvTextSize)
+        brushSizeSeekBar = findViewById(R.id.sbBrushSize)
+        toggleEraserButton = findViewById(R.id.btnToggleEraser)
         loadImage(intent.getStringExtra(EXTRA_IMAGE_URI)?.let(Uri::parse))
 
         findViewById<Button>(R.id.btnAddText).setOnClickListener { showTextDialog(isNewLayer = true) }
@@ -164,8 +170,26 @@ class TextEditorActivity : AppCompatActivity() {
             editorCanvas.isDrawingEnabled = !editorCanvas.isDrawingEnabled
             drawModeButton.text = if (editorCanvas.isDrawingEnabled) "Done drawing" else "Draw"
             drawModeButton.isSelected = editorCanvas.isDrawingEnabled
+            brushSizeSeekBar.visibility = if (editorCanvas.isDrawingEnabled) View.VISIBLE else View.GONE
+            toggleEraserButton.visibility = if (editorCanvas.isDrawingEnabled) View.VISIBLE else View.GONE
+            brushColorButton.visibility = if (editorCanvas.isDrawingEnabled && !isEraserMode) View.VISIBLE else View.GONE
+        }
+        toggleEraserButton.setOnClickListener {
+            isEraserMode = !isEraserMode
+            editorCanvas.isEraserMode = isEraserMode
+            toggleEraserButton.isSelected = isEraserMode
+            toggleEraserButton.text = if (isEraserMode) "Brush" else "Eraser"
+            brushColorButton.visibility = if (isEraserMode) View.GONE else View.VISIBLE
         }
         brushColorButton.setOnClickListener { showBrushColorPicker(brushColorButton) }
+        brushSizeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                brushSize = progress.coerceAtLeast(1).toFloat()
+                editorCanvas.brushSize = brushSize
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+        })
         findViewById<Button>(R.id.btnClearDrawing).setOnClickListener {
             editorCanvas.clearDrawing()
             Toast.makeText(this, "Drawing cleared", Toast.LENGTH_SHORT).show()
@@ -670,7 +694,9 @@ class EditorCanvasView @JvmOverloads constructor(
     private val drawStrokes = mutableListOf<DrawStroke>()
     private var activeStroke: DrawStroke? = null
     var isDrawingEnabled: Boolean = false
+    var isEraserMode: Boolean = false
     var brushColor: Int = Color.WHITE
+    var brushSize: Float = 5f
     private var selectedIndex = -1
     private var draggingIndex = -1
     private var dragOffsetX = 0f
@@ -823,7 +849,7 @@ class EditorCanvasView @JvmOverloads constructor(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 val point = normalizedPoint(event.x, event.y, imageBounds)
-                activeStroke = DrawStroke(brushColor, mutableListOf(point)).also(drawStrokes::add)
+                activeStroke = DrawStroke(brushColor, brushSize, isEraserMode, mutableListOf(point)).also(drawStrokes::add)
                 parent?.requestDisallowInterceptTouchEvent(true)
                 invalidate()
                 return true
@@ -889,8 +915,14 @@ class EditorCanvasView @JvmOverloads constructor(
         }
         drawStrokes.forEach { stroke ->
             if (stroke.points.isEmpty()) return@forEach
-            brush.color = stroke.color
-            brush.strokeWidth = 5f * displayScale
+            if (stroke.isEraser) {
+                brush.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+                brush.color = Color.TRANSPARENT
+            } else {
+                brush.xfermode = null
+                brush.color = stroke.color
+            }
+            brush.strokeWidth = stroke.width * displayScale
             val path = android.graphics.Path()
             val first = stroke.points.first()
             val firstX = bounds.left + first.x * bounds.width()
@@ -905,6 +937,7 @@ class EditorCanvasView @JvmOverloads constructor(
                 canvas.drawPath(path, brush)
             }
         }
+        brush.xfermode = null
     }
 
     override fun performClick(): Boolean {

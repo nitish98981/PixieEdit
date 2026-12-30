@@ -130,6 +130,16 @@
                 android:text="Draw" />
 
             <Button
+                android:id="@+id/btnToggleEraser"
+                style="@style/PixieButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:contentDescription="Toggle eraser mode"
+                android:text="Eraser" />
+
+            <Button
                 android:id="@+id/btnBrushColor"
                 style="@style/PixieButtonSecondary"
                 android:layout_width="0dp"
@@ -160,6 +170,20 @@
                 android:text="Undo draw" />
 
         </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/sbBrushSize"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginTop="7dp"
+            android:contentDescription="Brush size"
+            android:max="40"
+            android:progress="5"
+            android:progressBackgroundTint="@color/track_muted"
+            android:progressTint="@color/accent_violet"
+            android:splitTrack="false"
+            android:thumbTint="@color/text_primary"
+            android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="match_parent"
