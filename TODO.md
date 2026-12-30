@@ -11,6 +11,8 @@
 - [x] Image flip controls (horizontally & vertically)
 - [x] Filter presets and intensity slider
 - [x] Crop aspect ratio presets with interactive freeform crop overlay
-- [ ] Add stickers and emojis overlay feature
+- [x] Saturation and vignette adjustments in filter editor
+- [x] Layer bring forward/send backward with undo/redo in text editor
+- [x] Stickers and emojis overlay in text editor
 - [ ] Add frame borders around edited photos
-- [ ] Add vignette and blur filters
+- [ ] Add blur filter

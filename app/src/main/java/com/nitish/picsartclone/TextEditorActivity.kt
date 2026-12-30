@@ -70,6 +70,13 @@ enum class CaptionShadowStyle(
     STRONG("Strong", 5f, 2f, 3f, Color.argb(235, 0, 0, 0))
 }
 
+enum class FrameStyle(val label: String, val color: Int) {
+    NONE("None", Color.TRANSPARENT),
+    WHITE("White border", Color.WHITE),
+    BLACK("Black border", Color.BLACK),
+    VIOLET("Violet border", Color.rgb(124, 58, 237))
+}
+
 private data class CaptionColorOption(val label: String, val color: Int)
 private data class StickerOption(val label: String, val emoji: String)
     private data class DrawPoint(val x: Float, val y: Float)
