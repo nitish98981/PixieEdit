@@ -14,5 +14,5 @@
 - [x] Saturation and vignette adjustments in filter editor
 - [x] Layer bring forward/send backward with undo/redo in text editor
 - [x] Stickers and emojis overlay in text editor
-- [ ] Add frame borders around edited photos
+- [x] Frame borders around edited photos
 - [ ] Add blur filter

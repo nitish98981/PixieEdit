@@ -228,12 +228,12 @@ class TextEditorActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnSaveDesign).setOnClickListener {
             saveImageLauncher.launch("pixieedit-design.png")
         }
-        val frameColorButton = findViewById<Button>(R.id.btnFrameColor)
-        frameColorButton.setOnClickListener { showFrameColorPicker(frameColorButton) }
-        findViewById<Button>(R.id.btnFrameWidth).setOnClickListener {
-            val current = editorCanvas.frameWidthDp
-            editorCanvas.frameWidthDp = if (current >= 24f) 0f else current + 4f
-            frameColorButton.text = if (editorCanvas.frameWidthDp <= 0f) "Frame color" else "Frame: ${editorCanvas.frameWidthDp.toInt()}dp"
+        val frameStyleButton = findViewById<Button>(R.id.btnFrameStyle)
+        frameStyleButton.setOnClickListener {
+            val styles = FrameStyle.values()
+            val next = styles[(editorCanvas.frameStyle.ordinal + 1) % styles.size]
+            editorCanvas.frameStyle = next
+            frameStyleButton.text = "Frame: ${next.label}"
             editorCanvas.invalidate()
         }
 
@@ -648,22 +648,6 @@ class TextEditorActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    private fun showFrameColorPicker(button: Button) {
-        val colors = intArrayOf(
-            Color.TRANSPARENT, Color.BLACK, Color.WHITE, Color.RED, Color.YELLOW,
-            Color.GREEN, Color.CYAN, Color.BLUE, Color.rgb(124, 58, 237), Color.rgb(233, 30, 99)
-        )
-        val labels = arrayOf("No frame", "Black", "White", "Red", "Yellow", "Green", "Cyan", "Blue", "Violet", "Pink")
-        AlertDialog.Builder(this)
-            .setTitle("Frame border color")
-            .setItems(labels) { _, which ->
-                editorCanvas.frameColor = colors[which]
-                editorCanvas.invalidate()
-                button.text = if (colors[which] == Color.TRANSPARENT) "Frame color" else "Frame: ${labels[which]}"
-            }
-            .show()
-    }
-
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
 
     private fun cycleSelectedBackgroundStyle() {
@@ -748,8 +732,7 @@ class EditorCanvasView @JvmOverloads constructor(
     var isEraserMode: Boolean = false
     var brushColor: Int = Color.WHITE
     var brushSize: Float = 5f
-    var frameColor: Int = Color.TRANSPARENT
-    var frameWidthDp: Float = 0f
+    var frameStyle: FrameStyle = FrameStyle.NONE
     private var selectedIndex = -1
     private var draggingIndex = -1
     private var dragOffsetX = 0f
@@ -875,9 +858,29 @@ class EditorCanvasView @JvmOverloads constructor(
         imageBounds = fitRect(bitmap.width, bitmap.height, width.toFloat(), height.toFloat())
         canvas.drawColor(Color.rgb(24, 24, 28))
         canvas.drawBitmap(bitmap, null, imageBounds, imagePaint)
-        drawFrame(canvas, imageBounds)
         drawFreehand(canvas, imageBounds)
         drawLayers(canvas, imageBounds, includeSelection = true)
+        drawFramePreview(canvas, imageBounds)
+    }
+
+    private fun drawFramePreview(canvas: Canvas, bounds: RectF) {
+        if (frameStyle == FrameStyle.NONE) return
+        val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = frameStyle.color
+            style = Paint.Style.STROKE
+            strokeWidth = 6f * TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 1f, resources.displayMetrics
+            )
+            strokeJoin = Paint.Join.ROUND
+        }
+        val inset = framePaint.strokeWidth / 2f
+        canvas.drawRoundRect(
+            bounds.left + inset, bounds.top + inset,
+            bounds.right - inset, bounds.bottom - inset,
+            8f * TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f, resources.displayMetrics),
+            8f * TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f, resources.displayMetrics),
+            framePaint
+        )
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -1047,16 +1050,6 @@ class EditorCanvasView @JvmOverloads constructor(
         brush.xfermode = null
     }
 
-    private fun drawFrame(canvas: Canvas, bounds: RectF, scale: Float = 1f) {
-        if (frameColor == Color.TRANSPARENT || frameWidthDp <= 0f) return
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = frameColor
-            style = Paint.Style.STROKE
-            strokeWidth = frameWidthDp * scale * resources.displayMetrics.density
-        }
-        canvas.drawRect(bounds, paint)
-    }
-
     override fun performClick(): Boolean {
         super.performClick()
         return true
@@ -1067,13 +1060,12 @@ class EditorCanvasView @JvmOverloads constructor(
         val result = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
         canvas.drawBitmap(bitmap, 0f, 0f, imagePaint)
+        val outputBounds = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
         val previewBounds = if (width > 0 && height > 0) {
             fitRect(bitmap.width, bitmap.height, width.toFloat(), height.toFloat())
         } else {
             imageBounds
         }
-        val outputBounds = RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat())
-        drawFrame(canvas, outputBounds, bitmap.width.toFloat() / previewBounds.width().coerceAtLeast(1f))
         val spToPreviewPx = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_SP,
             1f,
@@ -1082,7 +1074,28 @@ class EditorCanvasView @JvmOverloads constructor(
         val scale = spToPreviewPx * bitmap.width.toFloat() / previewBounds.width().coerceAtLeast(1f)
         drawFreehand(canvas, outputBounds, bitmap.width.toFloat() / previewBounds.width().coerceAtLeast(1f))
         drawLayers(canvas, outputBounds, includeSelection = false, scaleOverride = scale)
+        drawFrame(canvas, outputBounds)
         return result
+    }
+
+    private fun drawFrame(canvas: Canvas, bounds: RectF) {
+        if (frameStyle == FrameStyle.NONE) return
+        val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = frameStyle.color
+            style = Paint.Style.STROKE
+            strokeWidth = 12f
+            strokeJoin = Paint.Join.ROUND
+        }
+        val inset = framePaint.strokeWidth / 2f
+        canvas.drawRoundRect(
+            bounds.left + inset,
+            bounds.top + inset,
+            bounds.right - inset,
+            bounds.bottom - inset,
+            16f,
+            16f,
+            framePaint
+        )
     }
 
     private fun drawLayers(
