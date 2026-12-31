@@ -29,7 +29,7 @@ class ProjectsFragment : Fragment() {
 
     private lateinit var gridLayout: GridLayout
     private lateinit var btnCreateProject: Button
-    private val projects = mutableListOf<Project>()
+    private val repository = ProjectRepository
     private val gson = Gson()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {

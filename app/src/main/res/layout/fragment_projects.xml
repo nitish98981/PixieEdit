@@ -13,12 +13,13 @@
         android:rowCount="auto_fit"
         android:useDefaultMargins="true" />
 
-    <Button
+    <!-- Floating action button for creating projects -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/btnCreateProject"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="32dp"
-        android:text="+ Create a project" />
-
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:src="@drawable/ic_add"
+        android:tint="@color/text_primary" />
 </LinearLayout>
