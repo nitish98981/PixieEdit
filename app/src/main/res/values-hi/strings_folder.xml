@@ -1,0 +1,6 @@
+<resources>
+    <string name="save_folder">सेव फ़ोल्डर</string>
+    <string name="save_folder_action">फ़ोल्डर में सेव करें</string>
+    <string name="saved_folder">आपके फ़ोल्डर में सेव हो गया</string>
+    <string name="choose_folder_again">सेव फ़ोल्डर चुनें, फिर दोबारा कोशिश करें</string>
+</resources>

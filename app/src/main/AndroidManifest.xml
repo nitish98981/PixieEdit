@@ -24,17 +24,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".CropActivity"
-            android:exported="false" />
-        <activity
-            android:name=".FilterActivity"
-            android:exported="false" />
-        <activity
-            android:name=".TextEditorActivity"
-            android:exported="false" />
-        <activity
-            android:name=".BackgroundRemovalActivity"
-            android:exported="false" />
+        <activity android:name=".CropActivity" android:exported="false" />
+        <activity android:name=".FilterActivity" android:exported="false" />
+        <activity android:name=".TextEditorActivity" android:exported="false" />
+        <activity android:name=".BackgroundRemovalActivity" android:exported="false" />
+        <activity android:name=".FolderActivity" android:exported="false" />
     </application>
 </manifest>

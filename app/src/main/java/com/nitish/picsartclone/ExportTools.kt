@@ -1,10 +1,8 @@
 package com.nitish.picsartclone
 
-import android.content.ContentValues
 import android.graphics.*
+import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.provider.MediaStore
 import android.text.format.Formatter
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
@@ -39,16 +37,13 @@ private fun encode(source: Bitmap, ext: String, quality: Int): ByteArray {
 }
 
 private fun AppCompatActivity.save(bytes: ByteArray, ext: String) {
-    val ok = Build.VERSION.SDK_INT >= 29 && runCatching {
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "PixieEdit_${System.currentTimeMillis()}.$ext")
-            put(MediaStore.Images.Media.MIME_TYPE, "image/" + ext.replace("jpg", "jpeg"))
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/PixieEdit")
-        }
-        val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
-        contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
-    }.isSuccess
-    Toast.makeText(this, if (ok) R.string.saved else R.string.failed, Toast.LENGTH_SHORT).show()
+    val name = "PixieEdit_${System.currentTimeMillis()}.$ext"
+    if (writeToFolder(name, "image/" + ext.replace("jpg", "jpeg"), bytes)) {
+        Toast.makeText(this, R.string.saved_folder, Toast.LENGTH_SHORT).show()
+    } else {
+        Toast.makeText(this, R.string.choose_folder_again, Toast.LENGTH_LONG).show()
+        startActivity(Intent(this, FolderActivity::class.java))
+    }
 }
 
 fun AppCompatActivity.convert(uri: Uri) {
@@ -96,7 +91,7 @@ fun AppCompatActivity.compress(uri: Uri) {
     }
     AlertDialog.Builder(this).setTitle(R.string.tool_compress).setView(box)
         .setNegativeButton(android.R.string.cancel, null)
-        .setPositiveButton(R.string.save_gallery) { _, _ ->
+        .setPositiveButton(R.string.save_folder_action) { _, _ ->
             save(bytes ?: encode(bitmap, "jpg", latest), "jpg")
         }.show()
     update(latest)
