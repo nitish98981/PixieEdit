@@ -1,0 +1,4 @@
+<resources>
+    <string name="tool_erase">Erase image</string>
+    <string name="tool_add_bg">Add Background</string>
+</resources>

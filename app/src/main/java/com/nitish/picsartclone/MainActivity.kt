@@ -33,6 +33,8 @@ class MainActivity : AppCompatActivity() {
             null -> addProject(uri)
             CompressTool::class.java -> compress(uri)
             ConvertTool::class.java -> convert(uri)
+            EraseTool::class.java -> erase(uri)
+            BackgroundTool::class.java -> open(BackgroundRemovalActivity::class.java, uri)
             else -> open(tool, uri)
         }
     }
@@ -96,11 +98,13 @@ class MainActivity : AppCompatActivity() {
         val list = column()
         listOf(
             R.string.tool_compress to CompressTool::class.java,
+            R.string.tool_erase to EraseTool::class.java,
             R.string.tool_convert to ConvertTool::class.java,
+            R.string.tool_bg to BackgroundRemovalActivity::class.java,
+            R.string.tool_add_bg to BackgroundTool::class.java,
             R.string.tool_crop to CropActivity::class.java,
             R.string.tool_filters to FilterActivity::class.java,
-            R.string.tool_text to TextEditorActivity::class.java,
-            R.string.tool_bg to BackgroundRemovalActivity::class.java
+            R.string.tool_text to TextEditorActivity::class.java
         ).forEach { (label, target) ->
             val card = button(label) { pendingTool = target; picker.launch("image/*") }
             card.textSize = 18f
