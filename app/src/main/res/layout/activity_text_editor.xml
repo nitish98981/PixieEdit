@@ -1,422 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/editor_background"
-    android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingTop="16dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="14dp">
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/editor_background" android:orientation="vertical"
+    android:padding="12dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.1"
-                android:text="TEXT STUDIO"
-                android:textColor="@color/accent_violet_soft"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text="Shape your story"
-                android:textColor="@color/text_primary"
-                android:textSize="23sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Drag text on the canvas to place it."
-                android:textColor="@color/text_muted"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:background="@drawable/bg_logo_mark"
-            android:gravity="center"
-            android:text="✦"
-            android:textColor="@color/text_primary"
-            android:textSize="19sp" />
-    </LinearLayout>
+    <TextView
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="Text Studio" android:textColor="@color/text_primary"
+        android:textSize="18sp" android:textStyle="bold" />
 
     <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="14dp"
-        android:background="@drawable/bg_canvas_frame"
-        android:minHeight="180dp"
-        android:padding="8dp">
-
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="8dp"
+        android:background="@drawable/bg_canvas_frame" android:padding="8dp">
         <com.nitish.picsartclone.EditorCanvasView
             android:id="@+id/editorCanvas"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_width="match_parent" android:layout_height="match_parent"
             android:contentDescription="Photo with editable text layers" />
     </FrameLayout>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/bg_control_panel"
-        android:orientation="vertical"
-        android:padding="12dp">
-
+    <ScrollView
+        android:layout_width="match_parent" android:layout_height="220dp"
+        android:layout_marginTop="8dp" android:background="@drawable/bg_control_panel">
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="10dp">
 
-            <Button
-                android:id="@+id/btnAddText"
-                style="@style/PixieButtonPrimary"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_weight="1.2"
-                android:text="Add text" />
+            <HorizontalScrollView style="@style/PixieStrip">
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+                    <Button android:id="@+id/btnAddText" style="@style/PixieTool" android:background="@drawable/bg_button_primary" android:text="Add text" />
+                    <Button android:id="@+id/btnEditText" style="@style/PixieTool" android:text="Edit" />
+                    <Button android:id="@+id/btnDeleteText" style="@style/PixieTool" android:background="@drawable/bg_button_danger" android:textColor="@color/danger_text" android:text="Delete" />
+                    <Button android:id="@+id/btnAddSticker" style="@style/PixieTool" android:text="Emoji" />
+                    <Button android:id="@+id/btnAddImageSticker" style="@style/PixieTool" android:text="Image sticker" />
+                </LinearLayout>
+            </HorizontalScrollView>
 
-            <Button
-                android:id="@+id/btnEditText"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="7dp"
-                android:layout_weight="0.9"
-                android:text="Edit" />
+            <HorizontalScrollView style="@style/PixieStrip">
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+                    <Button android:id="@+id/btnTextColor" style="@style/PixieTool" android:text="Color" />
+                    <Button android:id="@+id/btnFontStyle" style="@style/PixieTool" android:text="Font" />
+                    <Button android:id="@+id/btnTextOutline" style="@style/PixieTool" android:text="Outline" />
+                    <Button android:id="@+id/btnTextBackground" style="@style/PixieTool" android:text="Background" />
+                    <Button android:id="@+id/btnTextShadow" style="@style/PixieTool" android:text="Shadow" />
+                    <Button android:id="@+id/btnTextAlign" style="@style/PixieTool" android:text="Align" />
+                    <Button android:id="@+id/btnTextRotate" style="@style/PixieTool" android:text="Rotate" />
+                </LinearLayout>
+            </HorizontalScrollView>
 
-            <Button
-                android:id="@+id/btnDeleteText"
-                style="@style/PixieButtonDanger"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="7dp"
-                android:layout_weight="0.9"
-                android:text="Delete" />
+            <TextView android:id="@+id/tvTextSize"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:text="Size: 36 sp"
+                android:textColor="@color/text_muted" android:textSize="12sp" />
+            <SeekBar android:id="@+id/sbTextSize"
+                android:layout_width="match_parent" android:layout_height="36dp"
+                android:contentDescription="Text size" android:max="68" android:progress="24"
+                android:progressTint="@color/accent_violet" android:thumbTint="@color/text_primary" />
+
+            <HorizontalScrollView style="@style/PixieStrip">
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+                    <Button android:id="@+id/btnDrawMode" style="@style/PixieTool" android:background="@drawable/bg_button_primary" android:text="Draw" />
+                    <Button android:id="@+id/btnToggleEraser" style="@style/PixieTool" android:text="Eraser" />
+                    <Button android:id="@+id/btnBrushColor" style="@style/PixieTool" android:text="Brush color" />
+                    <Button android:id="@+id/btnUndoDrawing" style="@style/PixieTool" android:text="Undo draw" />
+                    <Button android:id="@+id/btnClearDrawing" style="@style/PixieTool" android:text="Clear draw" />
+                </LinearLayout>
+            </HorizontalScrollView>
+            <SeekBar android:id="@+id/sbBrushSize"
+                android:layout_width="match_parent" android:layout_height="36dp"
+                android:contentDescription="Brush size" android:max="40" android:progress="5"
+                android:progressTint="@color/accent_violet" android:thumbTint="@color/text_primary"
+                android:visibility="gone" />
+
+            <HorizontalScrollView style="@style/PixieStrip">
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+                    <Button android:id="@+id/btnBringForward" style="@style/PixieTool" android:text="Bring forward" />
+                    <Button android:id="@+id/btnSendBackward" style="@style/PixieTool" android:text="Send back" />
+                    <Button android:id="@+id/btnUndoLayer" style="@style/PixieTool" android:text="Undo layer" />
+                    <Button android:id="@+id/btnRedoLayer" style="@style/PixieTool" android:text="Redo layer" />
+                    <Button android:id="@+id/btnFrameStyle" style="@style/PixieTool" android:text="Frame" />
+                    <Button android:id="@+id/btnFrameColor" style="@style/PixieTool" android:text="Frame color" />
+                    <Button android:id="@+id/btnFrameWidth" style="@style/PixieTool" android:text="Frame width" />
+                </LinearLayout>
+            </HorizontalScrollView>
         </LinearLayout>
+    </ScrollView>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="7dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnBringForward"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
-                android:contentDescription="Move selected layer one step forward"
-                android:text="Bring forward" />
-
-            <Button
-                android:id="@+id/btnSendBackward"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="7dp"
-                android:layout_weight="1"
-                android:contentDescription="Move selected layer one step backward"
-                android:text="Send backward" />
-
-            <Button
-                android:id="@+id/btnUndoLayer"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="7dp"
-                android:layout_weight="1"
-                android:contentDescription="Undo the last layer change"
-                android:text="Undo layer" />
-
-            <Button
-                android:id="@+id/btnRedoLayer"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="7dp"
-                android:layout_weight="1"
-                android:contentDescription="Redo the last undone layer change"
-                android:text="Redo layer" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="7dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnDrawMode"
-                style="@style/PixieButtonPrimary"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1.1"
-                android:contentDescription="Toggle freehand drawing on the photo"
-                android:text="Draw" />
-
-            <Button
-                android:id="@+id/btnToggleEraser"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="7dp"
-                android:layout_weight="1"
-                android:contentDescription="Toggle eraser mode"
-                android:text="Eraser" />
-
-            <Button
-                android:id="@+id/btnBrushColor"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="7dp"
-                android:layout_weight="1"
-                android:contentDescription="Choose the drawing brush color"
-                android:text="Brush color" />
-
-            <Button
-                android:id="@+id/btnClearDrawing"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="7dp"
-                android:layout_weight="1"
-                android:contentDescription="Clear freehand drawing strokes"
-                android:text="Clear draw" />
-
-            <Button
-                android:id="@+id/btnUndoDrawing"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="7dp"
-                android:layout_weight="1"
-                android:contentDescription="Undo last drawing stroke"
-                android:text="Undo draw" />
-
-        </LinearLayout>
-
-        <SeekBar
-            android:id="@+id/sbBrushSize"
-            android:layout_width="match_parent"
-            android:layout_height="42dp"
-            android:layout_marginTop="7dp"
-            android:contentDescription="Brush size"
-            android:max="40"
-            android:progress="5"
-            android:progressBackgroundTint="@color/track_muted"
-            android:progressTint="@color/accent_violet"
-            android:splitTrack="false"
-            android:thumbTint="@color/text_primary"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnAddSticker"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
-                android:contentDescription="Add an emoji sticker to the canvas"
-                android:text="Emoji sticker" />
-
-            <Button
-                android:id="@+id/btnAddImageSticker"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:contentDescription="Import an image sticker from your photos"
-                android:text="Image sticker" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnTextColor"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
-                android:contentDescription="Choose the text color"
-                android:text="Color" />
-
-            <Button
-                android:id="@+id/btnFontStyle"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:contentDescription="Choose font style"
-                android:text="Font style" />
-
-            <Button
-                android:id="@+id/btnTextOutline"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:contentDescription="Toggle text outline"
-                android:text="Outline" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnTextBackground"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
-                android:contentDescription="Choose a background for selected text"
-                android:text="Background" />
-
-            <Button
-                android:id="@+id/btnTextShadow"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:contentDescription="Toggle shadow for selected text"
-                android:text="Shadow" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/tvTextSize"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="start|center_vertical"
-                android:text="Size: 36 sp"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnTextAlign"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="wrap_content"
-                android:layout_height="46dp"
-                android:layout_marginStart="8dp"
-                android:contentDescription="Change text alignment"
-                android:text="Align" />
-
-            <Button
-                android:id="@+id/btnTextRotate"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="wrap_content"
-                android:layout_height="46dp"
-                android:layout_marginStart="6dp"
-                android:contentDescription="Rotate selected text"
-                android:text="Rotate" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnFrameStyle"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
-                android:contentDescription="Choose a frame border for the design"
-                android:text="Frame" />
-        </LinearLayout>
-
-        <SeekBar
-            android:id="@+id/sbTextSize"
-            android:layout_width="match_parent"
-            android:layout_height="42dp"
-            android:contentDescription="Text size"
-            android:max="68"
-            android:progress="24"
-            android:progressBackgroundTint="@color/track_muted"
-            android:progressTint="@color/accent_violet"
-            android:splitTrack="false"
-            android:thumbTint="@color/text_primary" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnFrameColor"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
-                android:contentDescription="Choose a frame border color"
-                android:text="Frame color" />
-
-            <Button
-                android:id="@+id/btnFrameWidth"
-                style="@style/PixieButtonSecondary"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:contentDescription="Increase frame border width"
-                android:text="Frame width" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btnSaveDesign"
-            style="@style/PixieButtonAccent"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="5dp"
-            android:text="Save design as PNG" />
-    </LinearLayout>
+    <Button android:id="@+id/btnSaveDesign" style="@style/PixieButtonAccent"
+        android:layout_width="match_parent" android:layout_height="50dp"
+        android:layout_marginTop="8dp" android:text="Save design as PNG" />
 </LinearLayout>
