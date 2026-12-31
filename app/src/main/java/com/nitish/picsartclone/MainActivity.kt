@@ -220,7 +220,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun open(target: Class<*>, uri: Uri) {
-        startActivity(Intent(this, target).putExtra("image_uri", uri.toString()))
+        startActivity(Intent(this, target).putExtra(CropActivity.EXTRA_IMAGE_URI, uri.toString()))
     }
 
     private fun toast(id: Int) = Toast.makeText(this, id, Toast.LENGTH_SHORT).show()
