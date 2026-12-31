@@ -29,8 +29,12 @@ class MainActivity : AppCompatActivity() {
 
     private val picker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@registerForActivityResult
-        val tool = pendingTool
-        if (tool != null) open(tool, uri) else addProject(uri)
+        when (val tool = pendingTool) {
+            null -> addProject(uri)
+            CompressTool::class.java -> compress(uri)
+            ConvertTool::class.java -> convert(uri)
+            else -> open(tool, uri)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,6 +95,8 @@ class MainActivity : AppCompatActivity() {
     private fun showTools() {
         val list = column()
         listOf(
+            R.string.tool_compress to CompressTool::class.java,
+            R.string.tool_convert to ConvertTool::class.java,
             R.string.tool_crop to CropActivity::class.java,
             R.string.tool_filters to FilterActivity::class.java,
             R.string.tool_text to TextEditorActivity::class.java,

@@ -1,0 +1,6 @@
+<resources>
+    <string name="tool_compress">Compress</string>
+    <string name="tool_convert">Convert image</string>
+    <string name="calculating">Quality %1$d — calculating…</string>
+    <string name="new_size">Quality %1$d — new size %2$s</string>
+</resources>
