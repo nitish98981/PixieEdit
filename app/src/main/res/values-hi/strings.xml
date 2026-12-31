@@ -1,0 +1,26 @@
+<resources>
+    <string name="language">भाषा</string>
+    <string name="settings">सेटिंग्स</string>
+    <string name="tab_projects">प्रोजेक्ट</string>
+    <string name="tab_tools">टूल्स</string>
+    <string name="create_project">+ नया प्रोजेक्ट बनाएँ</string>
+    <string name="save_gallery">गैलरी में सेव करें</string>
+    <string name="rename">नाम बदलें</string>
+    <string name="edit">एडिट करें</string>
+    <string name="pin">ऊपर पिन करें</string>
+    <string name="unpin">पिन हटाएँ</string>
+    <string name="delete">डिलीट करें</string>
+    <string name="delete_confirm">क्या यह प्रोजेक्ट डिलीट करें?</string>
+    <string name="tool_crop">क्रॉप</string>
+    <string name="tool_filters">फ़िल्टर</string>
+    <string name="tool_text">टेक्स्ट एडिटर</string>
+    <string name="tool_bg">बैकग्राउंड हटाएँ</string>
+    <string name="tool_add_bg">बैकग्राउंड लगाएँ</string>
+    <string name="tool_compress">साइज़ घटाएँ</string>
+    <string name="tool_convert">फ़ॉर्मेट बदलें</string>
+    <string name="tool_erase">फ़ोटो से मिटाएँ</string>
+    <string name="saved">गैलरी में सेव हो गया</string>
+    <string name="failed">काम पूरा नहीं हो सका</string>
+    <string name="calculating">क्वालिटी %1$d — गिन रहे हैं…</string>
+    <string name="new_size">क्वालिटी %1$d — नया साइज़ %2$s</string>
+</resources>

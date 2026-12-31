@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
     <application
+        android:name=".PixieApp"
         android:allowBackup="true"
         android:label="PixieEdit"
         android:icon="@drawable/ic_launcher_foreground"
