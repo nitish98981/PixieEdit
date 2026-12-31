@@ -1,71 +1,45 @@
 package com.nitish.picsartclone
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.widget.Button
-import android.widget.ImageView
-import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.material.tabs.TabLayout
+import com.google.android.material.tabs.TabLayoutMediator
+import androidx.viewpager2.widget.ViewPager2
 import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
+import androidx.viewpager2.adapter.FragmentStateAdapter
 
 class MainActivity : AppCompatActivity() {
-    private lateinit var imageView: ImageView
-    private var selectedUri: Uri? = null
-
-    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        uri?.let {
-            selectedUri = it
-            imageView.setImageURI(it)
-        }
-    }
+    private lateinit var tabLayout: TabLayout
+    private lateinit var viewPager: ViewPager2
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        imageView = findViewById(R.id.imageView)
-        val btnPick = findViewById<Button>(R.id.btnPickImage)
-        btnPick.setOnClickListener {
-            pickImageLauncher.launch("image/*")
-        }
+        tabLayout = findViewById(R.id.tabLayout)
+        viewPager = findViewById(R.id.viewPager)
 
-        val btnCrop = findViewById<Button>(R.id.btnCrop)
-        btnCrop.setOnClickListener {
-            selectedUri?.let { uri ->
-                val intent = Intent(this, CropActivity::class.java)
-                intent.putExtra(CropActivity.EXTRA_IMAGE_URI, uri.toString())
-                startActivity(intent)
-            }
-        }
+        val adapter = ViewPagerAdapter(this)
+        viewPager.adapter = adapter
 
-        val btnFilters = findViewById<Button>(R.id.btnFilters)
-        btnFilters.setOnClickListener {
-            selectedUri?.let { uri ->
-                val intent = Intent(this, FilterActivity::class.java)
-                intent.putExtra(FilterActivity.EXTRA_IMAGE_URI, uri.toString())
-                startActivity(intent)
+        TabLayoutMediator(tabLayout, viewPager) {
+            tab, position -> when (position) {
+                0 -> tab.text = "Projects"
+                1 -> tab.text = "Tools"
             }
-        }
+        }.attach()
+    }
+}
 
-        val btnAddText = findViewById<Button>(R.id.btnAddText)
-        btnAddText.setOnClickListener {
-            selectedUri?.let { uri ->
-                val intent = Intent(this, TextEditorActivity::class.java)
-                intent.putExtra(TextEditorActivity.EXTRA_IMAGE_URI, uri.toString())
-                startActivity(intent)
-            }
-        }
+class ViewPagerAdapter(fragmentActivity: FragmentActivity) : FragmentStateAdapter(fragmentActivity) {
+    override fun getItemCount(): Int = 2
 
-        findViewById<Button>(R.id.btnRemoveBackground).setOnClickListener {
-            val uri = selectedUri
-            if (uri == null) {
-                Toast.makeText(this, "Choose a photo first", Toast.LENGTH_SHORT).show()
-            } else {
-                val intent = Intent(this, BackgroundRemovalActivity::class.java)
-                intent.putExtra(BackgroundRemovalActivity.EXTRA_IMAGE_URI, uri.toString())
-                startActivity(intent)
-            }
+    override fun createFragment(position: Int): Fragment {
+        return when (position) {
+            0 -> ProjectsFragment()
+            1 -> ToolsFragment()
+            else -> throw IllegalArgumentException("Invalid position")
         }
     }
 }
