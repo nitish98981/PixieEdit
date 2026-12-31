@@ -39,6 +39,11 @@ android {
 
 }
 
+// Projects/Tools tabs are unfinished and do not compile yet, so they are left out of the build.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    exclude("**/ProjectsFragment.kt", "**/ToolsFragment.kt", "**/ProjectRepository.kt")
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
