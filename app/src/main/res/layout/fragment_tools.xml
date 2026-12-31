@@ -8,7 +8,7 @@
         android:id="@+id/btnCropRotate"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Crop & Rotate"
+        android:text="Crop &amp; Rotate"
         android:onClick="onCropRotateClick" />
 
     <Button
