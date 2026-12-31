@@ -1,7 +1,6 @@
 package com.nitish.picsartclone
 
 import android.app.AlertDialog
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Bundle
@@ -9,33 +8,19 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-
-data class Project(
-    val id: Long,
-    var name: String,
-    val thumbnailPath: String?,
-    val resolution: String,
-    val sizeBytes: Long,
-    var pinned: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
-)
 
 class ProjectsFragment : Fragment() {
 
     private lateinit var gridLayout: GridLayout
     private lateinit var btnCreateProject: Button
-    private val repository = ProjectRepository
-    private val gson = Gson()
+    private lateinit var repository: ProjectRepository
+    private val projects = mutableListOf<Project>()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         val view = inflater.inflate(R.layout.fragment_projects, container, false)
         gridLayout = view.findViewById(R.id.projectsGrid)
         btnCreateProject = view.findViewById(R.id.btnCreateProject)
+        repository = ProjectRepository(requireContext())
 
         loadProjects()
         render()
@@ -44,30 +29,13 @@ class ProjectsFragment : Fragment() {
         return view
     }
 
-    private fun projectsFile(): File = File(requireContext().filesDir, "projects.json")
-
     private fun loadProjects() {
         projects.clear()
-        val f = projectsFile()
-        if (f.exists()) {
-            try {
-                val text = FileInputStream(f).bufferedReader().use { it.readText() }
-                val type = object : TypeToken<MutableList<Project>>() {}.type
-                val list: MutableList<Project> = gson.fromJson(text, type) ?: mutableListOf()
-                projects.addAll(list)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
+        projects.addAll(repository.loadProjects())
     }
 
     private fun saveProjects() {
-        try {
-            val text = gson.toJson(projects)
-            FileOutputStream(projectsFile()).use { it.write(text.toByteArray()) }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+        repository.saveProjects(projects.toList())
     }
 
     private fun render() {
@@ -77,7 +45,6 @@ class ProjectsFragment : Fragment() {
             btnCreateProject.visibility = View.VISIBLE
         } else {
             btnCreateProject.visibility = View.GONE
-            // floating plus at bottom handled by parent; keep create button hidden when projects exist
         }
         val ctx = requireContext()
         for (p in sorted) {
@@ -155,13 +122,7 @@ class ProjectsFragment : Fragment() {
             .setPositiveButton("Create") { _, _ ->
                 val name = input.text.toString().trim()
                 if (name.isNotEmpty()) {
-                    val p = Project(
-                        id = System.currentTimeMillis(),
-                        name = name,
-                        thumbnailPath = null,
-                        resolution = "1080x1920",
-                        sizeBytes = 0L
-                    )
+                    val p = repository.createProject(name)
                     projects.add(p)
                     saveProjects()
                     render()
@@ -193,7 +154,11 @@ class ProjectsFragment : Fragment() {
             .setPositiveButton("OK") { _, _ ->
                 val name = input.text.toString().trim()
                 if (name.isNotEmpty()) {
-                    p.name = name
+                    val updated = p.copy(name = name)
+                    val idx = projects.indexOfFirst { it.id == p.id }
+                    if (idx >= 0) {
+                        projects[idx] = updated
+                    }
                     saveProjects()
                     render()
                 }
