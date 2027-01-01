@@ -1,4 +1,6 @@
 <resources>
     <string name="tool_erase">Erase image</string>
     <string name="tool_add_bg">Add Background</string>
+    <string name="undo">Undo</string>
+    <string name="brush_size">Brush size</string>
 </resources>
