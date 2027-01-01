@@ -1,11 +1,14 @@
 package com.nitish.picsartclone
 
+import android.app.Activity
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
 class FolderActivity : AppCompatActivity() {
@@ -31,4 +34,22 @@ fun Context.writeToFolder(name: String, mime: String, bytes: ByteArray): Boolean
     val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
     val target = DocumentsContract.createDocument(contentResolver, parent, mime, name)!!
     contentResolver.openOutputStream(target)!!.use { it.write(bytes) }
-}.isSuccess
+    target
+}.onSuccess { offerShare(it, mime) }.isSuccess
+
+private fun Context.offerShare(file: Uri, mime: String) {
+    if (this !is Activity) return
+    AlertDialog.Builder(this)
+        .setMessage(R.string.saved_folder)
+        .setNegativeButton(android.R.string.ok, null)
+        .setPositiveButton(R.string.share) { _, _ ->
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = mime
+                putExtra(Intent.EXTRA_STREAM, file)
+                clipData = ClipData.newRawUri(null, file)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, getString(R.string.share)))
+        }
+        .show()
+}
